@@ -1,4 +1,5 @@
 DROP TABLE IF EXISTS admin_access_tokens;
+DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS role_permissions;
 DROP TABLE IF EXISTS admin_user_roles;
 DROP TABLE IF EXISTS admin_users;
@@ -67,6 +68,22 @@ CREATE TABLE admin_access_tokens (
   user_id BIGINT NOT NULL,
   expires_at DATETIME NOT NULL,
   revoked_at DATETIME NULL,
+  created_at DATETIME NOT NULL
+);
+
+CREATE TABLE audit_logs (
+  id BIGINT PRIMARY KEY,
+  actor VARCHAR(100) NOT NULL,
+  action VARCHAR(100) NOT NULL,
+  target_type VARCHAR(100),
+  target_id VARCHAR(100),
+  request_id VARCHAR(100),
+  trace_id VARCHAR(100),
+  ip_address VARCHAR(100),
+  user_agent VARCHAR(500),
+  before_data VARCHAR(4000),
+  after_data VARCHAR(4000),
+  result VARCHAR(50),
   created_at DATETIME NOT NULL
 );
 
