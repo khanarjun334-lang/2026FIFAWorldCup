@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.fact.mapper.FactMapper">
+    <resultMap id="FactResultMap" type="com.worldcup.dataplatform.fact.model.Fact">
+        <id property="id" column="id"/>
+        <result property="entityType" column="entity_type"/>
+        <result property="entityId" column="entity_id"/>
+        <result property="factKey" column="fact_key"/>
+        <result property="valueType" column="value_type"/>
+        <result property="valueJson" column="value_json"/>
+        <result property="effectiveAt" column="effective_at"/>
+        <result property="sourceHash" column="source_hash"/>
+        <result property="versionParentId" column="version_parent_id"/>
+        <result property="confidence" column="confidence"/>
+        <result property="reviewState" column="review_state"/>
+        <result property="publishState" column="publish_state"/>
+        <result property="currentVersion" column="current_version"/>
+        <result property="summary" column="summary"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="deletedAt" column="deleted_at"/>
+    </resultMap>
+
+    <sql id="FactColumns">
+        id,
+        entity_type,
+        entity_id,
+        fact_key,
+        value_type,
+        value_json,
+        effective_at,
+        source_hash,
+        version_parent_id,
+        confidence,
+        review_state,
+        publish_state,
+        current_version,
+        summary,
+        created_at,
+        updated_at,
+        deleted_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            deleted_at IS NULL
+            <if test="query.entityType != null and query.entityType != ''">
+                AND entity_type = #{query.entityType}
+            </if>
+            <if test="query.entityId != null and query.entityId != ''">
+                AND entity_id = #{query.entityId}
+            </if>
+            <if test="query.factKey != null and query.factKey != ''">
+                AND fact_key = #{query.factKey}
+            </if>
+            <if test="query.reviewState != null and query.reviewState != ''">
+                AND review_state = #{query.reviewState}
+            </if>
+            <if test="query.publishState != null and query.publishState != ''">
+                AND publish_state = #{query.publishState}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    entity_id LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR fact_key LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR summary LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR source_hash LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.fact.model.Fact">
+        INSERT INTO facts (
+            id,
+            entity_type,
+            entity_id,
+            fact_key,
+            value_type,
+            value_json,
+            effective_at,
+            source_hash,
+            version_parent_id,
+            confidence,
+            review_state,
+            publish_state,
+            current_version,
+            summary,
+            created_at,
+            updated_at,
+            deleted_at
+        ) VALUES (
+            #{id},
+            #{entityType},
+            #{entityId},
+            #{factKey},
+            #{valueType},
+            #{valueJson},
+            #{effectiveAt},
+            #{sourceHash},
+            #{versionParentId},
+            #{confidence},
+            #{reviewState},
+            #{publishState},
+            #{currentVersion},
+            #{summary},
+            #{createdAt},
+            #{updatedAt},
+            #{deletedAt}
+        )
+    </insert>
+
+    <update id="updateState" parameterType="com.worldcup.dataplatform.fact.model.Fact">
+        UPDATE facts
+        SET review_state = #{reviewState},
+            publish_state = #{publishState},
+            summary = #{summary},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <select id="selectById" resultMap="FactResultMap">
+        SELECT
+        <include refid="FactColumns"/>
+        FROM facts
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM facts
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="FactResultMap">
+        SELECT
+        <include refid="FactColumns"/>
+        FROM facts
+        <include refid="QueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

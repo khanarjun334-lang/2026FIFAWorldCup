@@ -2,6 +2,7 @@ DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS approvals;
 DROP TABLE IF EXISTS system_rules;
+DROP TABLE IF EXISTS facts;
 DROP TABLE IF EXISTS sync_jobs;
 DROP TABLE IF EXISTS evidence_sources;
 DROP TABLE IF EXISTS role_permissions;
@@ -148,13 +149,38 @@ CREATE TABLE system_rules (
   updated_at DATETIME NOT NULL
 );
 
+CREATE TABLE facts (
+  id BIGINT PRIMARY KEY,
+  entity_type VARCHAR(50) NOT NULL,
+  entity_id VARCHAR(100) NOT NULL,
+  fact_key VARCHAR(100) NOT NULL,
+  value_type VARCHAR(50) NOT NULL,
+  value_json VARCHAR(4000) NOT NULL,
+  effective_at DATETIME NULL,
+  source_hash VARCHAR(128),
+  version_parent_id BIGINT NULL,
+  confidence DECIMAL(5,2),
+  review_state VARCHAR(50) NOT NULL,
+  publish_state VARCHAR(50) NOT NULL,
+  current_version INT DEFAULT 1,
+  summary VARCHAR(500),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  deleted_at DATETIME NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (3, 'competition_status', 'DISABLED', 'Disabled', 3, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (4, 'source_type', 'OFFICIAL', 'Official Source', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (5, 'source_type', 'MEDIA', 'Trusted Media', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(6, 'source_type', 'DATABASE', 'Sports Database', 3, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(6, 'source_type', 'DATABASE', 'Sports Database', 3, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(7, 'publish_state', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(8, 'publish_state', 'PUBLISHED', 'Published', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(9, 'review_state', 'PENDING', 'Pending Review', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(10, 'review_state', 'APPROVED', 'Approved', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(11, 'review_state', 'REJECTED', 'Rejected', 3, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 INSERT INTO roles (id, role_code, role_name, description, created_at, updated_at) VALUES
 (1, 'SUPER_ADMIN', 'Super Admin', 'Full access', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -170,4 +196,6 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (7, 'approval:read', 'Read approvals', 'approval', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (8, 'approval:write', 'Write approvals', 'approval', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (9, 'rule:read', 'Read rules', 'rule', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(10, 'rule:write', 'Write rules', 'rule', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(10, 'rule:write', 'Write rules', 'rule', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(11, 'fact:read', 'Read facts', 'fact', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(12, 'fact:write', 'Write facts', 'fact', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
