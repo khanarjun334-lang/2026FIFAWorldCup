@@ -1,0 +1,147 @@
+:root {
+  color: #f8fafc;
+  background: #07110f;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+  background:
+    linear-gradient(120deg, rgba(22, 211, 110, 0.12), transparent 42%),
+    #07110f;
+}
+
+.sidebar {
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: #081826;
+  padding: 24px;
+}
+
+.brand {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin-bottom: 36px;
+}
+
+.sidebar nav {
+  display: grid;
+  gap: 10px;
+}
+
+.sidebar a {
+  border-radius: 8px;
+  color: #cbd5e1;
+  padding: 12px 14px;
+}
+
+.sidebar a:hover {
+  background: rgba(22, 211, 110, 0.14);
+  color: #ffffff;
+}
+
+.content {
+  padding: 28px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: #a7f3d0;
+  margin-bottom: 28px;
+}
+
+.topbar div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel {
+  max-width: 1040px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  padding: 36px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.28);
+}
+
+.admin-panel {
+  background: #f8fafc;
+  color: #172033;
+}
+
+.eyebrow {
+  color: #16d36e;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin: 0 0 12px;
+  text-transform: uppercase;
+}
+
+h1 {
+  font-size: 42px;
+  letter-spacing: 0;
+  line-height: 1.05;
+  margin: 0 0 18px;
+}
+
+p {
+  color: #cbd5e1;
+  font-size: 17px;
+  line-height: 1.7;
+  max-width: 760px;
+}
+
+.admin-panel p {
+  color: #475569;
+}
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.status-grid div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 16px;
+  color: #e2e8f0;
+}
+
+@media (max-width: 900px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .status-grid,
+  .topbar {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+  }
+}
