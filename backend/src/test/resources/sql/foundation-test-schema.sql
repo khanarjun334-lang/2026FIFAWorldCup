@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS sync_jobs;
 DROP TABLE IF EXISTS evidence_sources;
 DROP TABLE IF EXISTS role_permissions;
 DROP TABLE IF EXISTS admin_user_roles;
@@ -100,6 +101,25 @@ CREATE TABLE evidence_sources (
   updated_at DATETIME NOT NULL
 );
 
+CREATE TABLE sync_jobs (
+  id BIGINT PRIMARY KEY,
+  job_code VARCHAR(100) NOT NULL,
+  job_batch_id VARCHAR(100) NOT NULL,
+  idempotency_key VARCHAR(128) NOT NULL,
+  source_id BIGINT NULL,
+  source_hash VARCHAR(128),
+  status VARCHAR(50),
+  retry_count INT DEFAULT 0,
+  max_retry_count INT DEFAULT 3,
+  failure_type VARCHAR(100),
+  retryable BOOLEAN DEFAULT TRUE,
+  dead_letter_reason VARCHAR(4000),
+  replay_from_batch_id VARCHAR(100),
+  raw_payload VARCHAR(4000),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -116,4 +136,6 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (1, 'competition:read', 'Read competitions', 'competition', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'audit:read', 'Read audit logs', 'audit', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (3, 'source:read', 'Read sources', 'source', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(4, 'source:write', 'Write sources', 'source', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(4, 'source:write', 'Write sources', 'source', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(5, 'sync:read', 'Read sync jobs', 'sync', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(6, 'sync:write', 'Write sync jobs', 'sync', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

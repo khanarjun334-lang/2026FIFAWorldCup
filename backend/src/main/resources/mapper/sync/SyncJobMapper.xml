@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.sync.mapper.SyncJobMapper">
+    <resultMap id="SyncJobResultMap" type="com.worldcup.dataplatform.sync.model.SyncJob">
+        <id property="id" column="id"/>
+        <result property="jobCode" column="job_code"/>
+        <result property="jobBatchId" column="job_batch_id"/>
+        <result property="idempotencyKey" column="idempotency_key"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="sourceHash" column="source_hash"/>
+        <result property="status" column="status"/>
+        <result property="retryCount" column="retry_count"/>
+        <result property="maxRetryCount" column="max_retry_count"/>
+        <result property="failureType" column="failure_type"/>
+        <result property="retryable" column="retryable"/>
+        <result property="deadLetterReason" column="dead_letter_reason"/>
+        <result property="replayFromBatchId" column="replay_from_batch_id"/>
+        <result property="rawPayload" column="raw_payload"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="SyncJobColumns">
+        id,
+        job_code,
+        job_batch_id,
+        idempotency_key,
+        source_id,
+        source_hash,
+        status,
+        retry_count,
+        max_retry_count,
+        failure_type,
+        retryable,
+        dead_letter_reason,
+        replay_from_batch_id,
+        raw_payload,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.jobCode != null and query.jobCode != ''">
+                job_code = #{query.jobCode}
+            </if>
+            <if test="query.jobBatchId != null and query.jobBatchId != ''">
+                AND job_batch_id = #{query.jobBatchId}
+            </if>
+            <if test="query.sourceId != null">
+                AND source_id = #{query.sourceId}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.sync.model.SyncJob">
+        INSERT INTO sync_jobs (
+            id,
+            job_code,
+            job_batch_id,
+            idempotency_key,
+            source_id,
+            source_hash,
+            status,
+            retry_count,
+            max_retry_count,
+            failure_type,
+            retryable,
+            dead_letter_reason,
+            replay_from_batch_id,
+            raw_payload,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{jobCode},
+            #{jobBatchId},
+            #{idempotencyKey},
+            #{sourceId},
+            #{sourceHash},
+            #{status},
+            #{retryCount},
+            #{maxRetryCount},
+            #{failureType},
+            #{retryable},
+            #{deadLetterReason},
+            #{replayFromBatchId},
+            #{rawPayload},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.worldcup.dataplatform.sync.model.SyncJob">
+        UPDATE sync_jobs
+        SET job_code = #{jobCode},
+            job_batch_id = #{jobBatchId},
+            idempotency_key = #{idempotencyKey},
+            source_id = #{sourceId},
+            source_hash = #{sourceHash},
+            status = #{status},
+            retry_count = #{retryCount},
+            max_retry_count = #{maxRetryCount},
+            failure_type = #{failureType},
+            retryable = #{retryable},
+            dead_letter_reason = #{deadLetterReason},
+            replay_from_batch_id = #{replayFromBatchId},
+            raw_payload = #{rawPayload},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="SyncJobResultMap">
+        SELECT
+        <include refid="SyncJobColumns"/>
+        FROM sync_jobs
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdempotencyKey" resultMap="SyncJobResultMap">
+        SELECT
+        <include refid="SyncJobColumns"/>
+        FROM sync_jobs
+        WHERE idempotency_key = #{idempotencyKey}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM sync_jobs
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="SyncJobResultMap">
+        SELECT
+        <include refid="SyncJobColumns"/>
+        FROM sync_jobs
+        <include refid="QueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
