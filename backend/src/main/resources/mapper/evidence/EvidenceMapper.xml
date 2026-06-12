@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.evidence.mapper.EvidenceMapper">
+    <resultMap id="EvidenceResultMap" type="com.worldcup.dataplatform.evidence.model.Evidence">
+        <id property="id" column="id"/>
+        <result property="factId" column="fact_id"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="url" column="url"/>
+        <result property="sourceTitle" column="source_title"/>
+        <result property="excerpt" column="excerpt"/>
+        <result property="snapshotUrl" column="snapshot_url"/>
+        <result property="capturedAt" column="captured_at"/>
+        <result property="reliabilityScore" column="reliability_score"/>
+        <result property="conflict" column="is_conflict"/>
+        <result property="rawPayload" column="raw_payload"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="EvidenceColumns">
+        id,
+        fact_id,
+        source_id,
+        url,
+        source_title,
+        excerpt,
+        snapshot_url,
+        captured_at,
+        reliability_score,
+        is_conflict,
+        raw_payload,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.factId != null">
+                fact_id = #{query.factId}
+            </if>
+            <if test="query.sourceId != null">
+                AND source_id = #{query.sourceId}
+            </if>
+            <if test="query.conflict != null">
+                AND is_conflict = #{query.conflict}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    url LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR source_title LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR excerpt LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.evidence.model.Evidence">
+        INSERT INTO evidences (
+            id,
+            fact_id,
+            source_id,
+            url,
+            source_title,
+            excerpt,
+            snapshot_url,
+            captured_at,
+            reliability_score,
+            is_conflict,
+            raw_payload,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{factId},
+            #{sourceId},
+            #{url},
+            #{sourceTitle},
+            #{excerpt},
+            #{snapshotUrl},
+            #{capturedAt},
+            #{reliabilityScore},
+            #{conflict},
+            #{rawPayload},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateConflict" parameterType="com.worldcup.dataplatform.evidence.model.Evidence">
+        UPDATE evidences
+        SET is_conflict = #{conflict},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="EvidenceResultMap">
+        SELECT
+        <include refid="EvidenceColumns"/>
+        FROM evidences
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM evidences
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="EvidenceResultMap">
+        SELECT
+        <include refid="EvidenceColumns"/>
+        FROM evidences
+        <include refid="QueryWhere"/>
+        ORDER BY captured_at DESC, updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>

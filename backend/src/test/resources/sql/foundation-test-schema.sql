@@ -2,6 +2,7 @@ DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS approvals;
 DROP TABLE IF EXISTS system_rules;
+DROP TABLE IF EXISTS evidences;
 DROP TABLE IF EXISTS facts;
 DROP TABLE IF EXISTS sync_jobs;
 DROP TABLE IF EXISTS evidence_sources;
@@ -169,6 +170,22 @@ CREATE TABLE facts (
   deleted_at DATETIME NULL
 );
 
+CREATE TABLE evidences (
+  id BIGINT PRIMARY KEY,
+  fact_id BIGINT NOT NULL,
+  source_id BIGINT NOT NULL,
+  url VARCHAR(1000) NOT NULL,
+  source_title VARCHAR(255),
+  excerpt VARCHAR(4000),
+  snapshot_url VARCHAR(1000),
+  captured_at DATETIME,
+  reliability_score DECIMAL(5,2),
+  is_conflict BOOLEAN DEFAULT FALSE,
+  raw_payload VARCHAR(4000),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -198,4 +215,6 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (9, 'rule:read', 'Read rules', 'rule', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (10, 'rule:write', 'Write rules', 'rule', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (11, 'fact:read', 'Read facts', 'fact', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(12, 'fact:write', 'Write facts', 'fact', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(12, 'fact:write', 'Write facts', 'fact', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(13, 'evidence:read', 'Read evidences', 'evidence', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(14, 'evidence:write', 'Write evidences', 'evidence', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
