@@ -1,0 +1,85 @@
+DROP TABLE IF EXISTS admin_access_tokens;
+DROP TABLE IF EXISTS role_permissions;
+DROP TABLE IF EXISTS admin_user_roles;
+DROP TABLE IF EXISTS admin_users;
+DROP TABLE IF EXISTS permissions;
+DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS dictionaries;
+
+CREATE TABLE dictionaries (
+  id BIGINT PRIMARY KEY,
+  dict_type VARCHAR(100) NOT NULL,
+  dict_key VARCHAR(100) NOT NULL,
+  dict_value VARCHAR(255) NOT NULL,
+  sort_order INT DEFAULT 0,
+  enabled BOOLEAN DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE roles (
+  id BIGINT PRIMARY KEY,
+  role_code VARCHAR(100) NOT NULL,
+  role_name VARCHAR(255) NOT NULL,
+  description VARCHAR(500),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE permissions (
+  id BIGINT PRIMARY KEY,
+  permission_code VARCHAR(100) NOT NULL,
+  permission_name VARCHAR(255) NOT NULL,
+  resource_type VARCHAR(100) NOT NULL,
+  action VARCHAR(100) NOT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE admin_users (
+  id BIGINT PRIMARY KEY,
+  username VARCHAR(100) NOT NULL,
+  display_name VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  enabled BOOLEAN DEFAULT TRUE,
+  last_login_at DATETIME NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE admin_user_roles (
+  id BIGINT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  role_id BIGINT NOT NULL,
+  created_at DATETIME NOT NULL
+);
+
+CREATE TABLE role_permissions (
+  id BIGINT PRIMARY KEY,
+  role_id BIGINT NOT NULL,
+  permission_id BIGINT NOT NULL,
+  created_at DATETIME NOT NULL
+);
+
+CREATE TABLE admin_access_tokens (
+  id BIGINT PRIMARY KEY,
+  token_hash VARCHAR(128) NOT NULL,
+  user_id BIGINT NOT NULL,
+  expires_at DATETIME NOT NULL,
+  revoked_at DATETIME NULL,
+  created_at DATETIME NOT NULL
+);
+
+INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
+(1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(3, 'competition_status', 'DISABLED', 'Disabled', 3, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(4, 'source_type', 'OFFICIAL', 'Official Source', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO roles (id, role_code, role_name, description, created_at, updated_at) VALUES
+(1, 'SUPER_ADMIN', 'Super Admin', 'Full access', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'VIEWER', 'Viewer', 'Readonly access', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+INSERT INTO permissions (id, permission_code, permission_name, resource_type, action, created_at, updated_at) VALUES
+(1, 'competition:read', 'Read competitions', 'competition', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(2, 'audit:read', 'Read audit logs', 'audit', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

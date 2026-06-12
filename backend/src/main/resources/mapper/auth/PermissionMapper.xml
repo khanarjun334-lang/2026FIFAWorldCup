@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.auth.mapper.PermissionMapper">
+    <resultMap id="PermissionResultMap" type="com.worldcup.dataplatform.auth.model.Permission">
+        <id property="id" column="id"/>
+        <result property="permissionCode" column="permission_code"/>
+        <result property="permissionName" column="permission_name"/>
+        <result property="resourceType" column="resource_type"/>
+        <result property="action" column="action"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="PermissionResultMap">
+        SELECT DISTINCT p.id,
+                        p.permission_code,
+                        p.permission_name,
+                        p.resource_type,
+                        p.action,
+                        p.created_at,
+                        p.updated_at
+        FROM permissions p
+        INNER JOIN role_permissions rp ON rp.permission_id = p.id
+        INNER JOIN admin_user_roles aur ON aur.role_id = rp.role_id
+        WHERE aur.user_id = #{userId}
+        ORDER BY p.id ASC
+    </select>
+
+    <select id="selectAll" resultMap="PermissionResultMap">
+        SELECT id,
+               permission_code,
+               permission_name,
+               resource_type,
+               action,
+               created_at,
+               updated_at
+        FROM permissions
+        ORDER BY id ASC
+    </select>
+</mapper>

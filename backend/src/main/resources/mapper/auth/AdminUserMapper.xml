@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.auth.mapper.AdminUserMapper">
+    <resultMap id="AdminUserResultMap" type="com.worldcup.dataplatform.auth.model.AdminUser">
+        <id property="id" column="id"/>
+        <result property="username" column="username"/>
+        <result property="displayName" column="display_name"/>
+        <result property="passwordHash" column="password_hash"/>
+        <result property="enabled" column="enabled"/>
+        <result property="lastLoginAt" column="last_login_at"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectByUsername" resultMap="AdminUserResultMap">
+        SELECT id,
+               username,
+               display_name,
+               password_hash,
+               enabled,
+               last_login_at,
+               created_at,
+               updated_at
+        FROM admin_users
+        WHERE username = #{username}
+    </select>
+
+    <select id="selectById" resultMap="AdminUserResultMap">
+        SELECT id,
+               username,
+               display_name,
+               password_hash,
+               enabled,
+               last_login_at,
+               created_at,
+               updated_at
+        FROM admin_users
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectAll" resultMap="AdminUserResultMap">
+        SELECT id,
+               username,
+               display_name,
+               password_hash,
+               enabled,
+               last_login_at,
+               created_at,
+               updated_at
+        FROM admin_users
+        ORDER BY id ASC
+    </select>
+
+    <update id="updateLastLoginAt">
+        UPDATE admin_users
+        SET last_login_at = #{lastLoginAt},
+            updated_at = #{lastLoginAt}
+        WHERE id = #{id}
+    </update>
+</mapper>

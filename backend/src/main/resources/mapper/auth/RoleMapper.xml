@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.auth.mapper.RoleMapper">
+    <resultMap id="RoleResultMap" type="com.worldcup.dataplatform.auth.model.Role">
+        <id property="id" column="id"/>
+        <result property="roleCode" column="role_code"/>
+        <result property="roleName" column="role_name"/>
+        <result property="description" column="description"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <select id="selectByUserId" resultMap="RoleResultMap">
+        SELECT r.id,
+               r.role_code,
+               r.role_name,
+               r.description,
+               r.created_at,
+               r.updated_at
+        FROM roles r
+        INNER JOIN admin_user_roles aur ON aur.role_id = r.id
+        WHERE aur.user_id = #{userId}
+        ORDER BY r.id ASC
+    </select>
+
+    <select id="selectAll" resultMap="RoleResultMap">
+        SELECT id,
+               role_code,
+               role_name,
+               description,
+               created_at,
+               updated_at
+        FROM roles
+        ORDER BY id ASC
+    </select>
+</mapper>
