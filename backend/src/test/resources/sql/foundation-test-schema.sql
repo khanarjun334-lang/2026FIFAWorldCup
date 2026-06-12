@@ -1,6 +1,7 @@
 DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS approvals;
+DROP TABLE IF EXISTS system_rules;
 DROP TABLE IF EXISTS sync_jobs;
 DROP TABLE IF EXISTS evidence_sources;
 DROP TABLE IF EXISTS role_permissions;
@@ -135,6 +136,18 @@ CREATE TABLE approvals (
   resolved_at DATETIME NULL
 );
 
+CREATE TABLE system_rules (
+  id BIGINT PRIMARY KEY,
+  rule_code VARCHAR(100) NOT NULL,
+  rule_name VARCHAR(255) NOT NULL,
+  rule_type VARCHAR(100) NOT NULL,
+  rule_config VARCHAR(4000) NOT NULL,
+  version INT DEFAULT 1,
+  enabled BOOLEAN DEFAULT TRUE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -155,4 +168,6 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (5, 'sync:read', 'Read sync jobs', 'sync', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (6, 'sync:write', 'Write sync jobs', 'sync', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (7, 'approval:read', 'Read approvals', 'approval', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(8, 'approval:write', 'Write approvals', 'approval', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(8, 'approval:write', 'Write approvals', 'approval', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(9, 'rule:read', 'Read rules', 'rule', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(10, 'rule:write', 'Write rules', 'rule', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

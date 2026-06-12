@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.rule.mapper.SystemRuleMapper">
+    <resultMap id="SystemRuleResultMap" type="com.worldcup.dataplatform.rule.model.SystemRule">
+        <id property="id" column="id"/>
+        <result property="ruleCode" column="rule_code"/>
+        <result property="ruleName" column="rule_name"/>
+        <result property="ruleType" column="rule_type"/>
+        <result property="ruleConfig" column="rule_config"/>
+        <result property="version" column="version"/>
+        <result property="enabled" column="enabled"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="SystemRuleColumns">
+        id,
+        rule_code,
+        rule_name,
+        rule_type,
+        rule_config,
+        version,
+        enabled,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.ruleType != null and query.ruleType != ''">
+                rule_type = #{query.ruleType}
+            </if>
+            <if test="query.enabled != null">
+                AND enabled = #{query.enabled}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    rule_code LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR rule_name LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR rule_type LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.rule.model.SystemRule">
+        INSERT INTO system_rules (
+            id,
+            rule_code,
+            rule_name,
+            rule_type,
+            rule_config,
+            version,
+            enabled,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{ruleCode},
+            #{ruleName},
+            #{ruleType},
+            #{ruleConfig},
+            #{version},
+            #{enabled},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.worldcup.dataplatform.rule.model.SystemRule">
+        UPDATE system_rules
+        SET rule_name = #{ruleName},
+            rule_type = #{ruleType},
+            rule_config = #{ruleConfig},
+            version = #{version},
+            enabled = #{enabled},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="SystemRuleResultMap">
+        SELECT
+        <include refid="SystemRuleColumns"/>
+        FROM system_rules
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByRuleCode" resultMap="SystemRuleResultMap">
+        SELECT
+        <include refid="SystemRuleColumns"/>
+        FROM system_rules
+        WHERE rule_code = #{ruleCode}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM system_rules
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="SystemRuleResultMap">
+        SELECT
+        <include refid="SystemRuleColumns"/>
+        FROM system_rules
+        <include refid="QueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
