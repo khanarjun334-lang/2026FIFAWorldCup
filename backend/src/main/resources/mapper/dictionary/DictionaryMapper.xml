@@ -42,4 +42,12 @@
         WHERE enabled = TRUE
         ORDER BY dict_type ASC, sort_order ASC, id ASC
     </select>
+
+    <select id="countEnabledByTypeAndKey" resultType="int">
+        SELECT COUNT(*)
+        FROM dictionaries
+        WHERE dict_type = #{dictType}
+          AND dict_key = #{dictKey}
+          AND enabled = TRUE
+    </select>
 </mapper>

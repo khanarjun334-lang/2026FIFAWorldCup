@@ -11,4 +11,6 @@ public interface DictionaryMapper {
     List<DictionaryItem> selectEnabledByType(@Param("dictType") String dictType);
 
     List<DictionaryItem> selectAllEnabled();
+
+    int countEnabledByTypeAndKey(@Param("dictType") String dictType, @Param("dictKey") String dictKey);
 }

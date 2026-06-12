@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS evidence_sources;
 DROP TABLE IF EXISTS role_permissions;
 DROP TABLE IF EXISTS admin_user_roles;
 DROP TABLE IF EXISTS admin_users;
@@ -87,11 +88,25 @@ CREATE TABLE audit_logs (
   created_at DATETIME NOT NULL
 );
 
+CREATE TABLE evidence_sources (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  type VARCHAR(50) NOT NULL,
+  base_url VARCHAR(500) NOT NULL,
+  authority_level INT NOT NULL,
+  enabled BOOLEAN DEFAULT TRUE,
+  notes VARCHAR(4000),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (3, 'competition_status', 'DISABLED', 'Disabled', 3, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(4, 'source_type', 'OFFICIAL', 'Official Source', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(4, 'source_type', 'OFFICIAL', 'Official Source', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(5, 'source_type', 'MEDIA', 'Trusted Media', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(6, 'source_type', 'DATABASE', 'Sports Database', 3, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 INSERT INTO roles (id, role_code, role_name, description, created_at, updated_at) VALUES
 (1, 'SUPER_ADMIN', 'Super Admin', 'Full access', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -99,4 +114,6 @@ INSERT INTO roles (id, role_code, role_name, description, created_at, updated_at
 
 INSERT INTO permissions (id, permission_code, permission_name, resource_type, action, created_at, updated_at) VALUES
 (1, 'competition:read', 'Read competitions', 'competition', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(2, 'audit:read', 'Read audit logs', 'audit', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(2, 'audit:read', 'Read audit logs', 'audit', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(3, 'source:read', 'Read sources', 'source', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(4, 'source:write', 'Write sources', 'source', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

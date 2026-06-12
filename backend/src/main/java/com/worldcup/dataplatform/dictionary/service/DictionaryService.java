@@ -42,6 +42,13 @@ public class DictionaryService {
                 ));
     }
 
+    public boolean existsEnabled(String dictType, String dictKey) {
+        if (!StringUtils.hasText(dictType) || !StringUtils.hasText(dictKey)) {
+            return false;
+        }
+        return dictionaryMapper.countEnabledByTypeAndKey(dictType.trim(), dictKey.trim()) > 0;
+    }
+
     private DictionaryItemResponse toResponse(DictionaryItem item) {
         return new DictionaryItemResponse(
                 item.getId(),

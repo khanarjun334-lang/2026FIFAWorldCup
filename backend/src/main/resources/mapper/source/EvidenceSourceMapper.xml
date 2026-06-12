@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.source.mapper.EvidenceSourceMapper">
+    <resultMap id="EvidenceSourceResultMap" type="com.worldcup.dataplatform.source.model.EvidenceSource">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="type" column="type"/>
+        <result property="baseUrl" column="base_url"/>
+        <result property="authorityLevel" column="authority_level"/>
+        <result property="enabled" column="enabled"/>
+        <result property="notes" column="notes"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="EvidenceSourceColumns">
+        id,
+        name,
+        type,
+        base_url,
+        authority_level,
+        enabled,
+        notes,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.type != null and query.type != ''">
+                type = #{query.type}
+            </if>
+            <if test="query.enabled != null">
+                AND enabled = #{query.enabled}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    name LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR base_url LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.source.model.EvidenceSource">
+        INSERT INTO evidence_sources (
+            id,
+            name,
+            type,
+            base_url,
+            authority_level,
+            enabled,
+            notes,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{name},
+            #{type},
+            #{baseUrl},
+            #{authorityLevel},
+            #{enabled},
+            #{notes},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.worldcup.dataplatform.source.model.EvidenceSource">
+        UPDATE evidence_sources
+        SET name = #{name},
+            type = #{type},
+            base_url = #{baseUrl},
+            authority_level = #{authorityLevel},
+            enabled = #{enabled},
+            notes = #{notes},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="EvidenceSourceResultMap">
+        SELECT
+        <include refid="EvidenceSourceColumns"/>
+        FROM evidence_sources
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM evidence_sources
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="EvidenceSourceResultMap">
+        SELECT
+        <include refid="EvidenceSourceColumns"/>
+        FROM evidence_sources
+        <include refid="QueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
