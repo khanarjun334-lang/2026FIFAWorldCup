@@ -1,5 +1,6 @@
 DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
+DROP TABLE IF EXISTS approvals;
 DROP TABLE IF EXISTS sync_jobs;
 DROP TABLE IF EXISTS evidence_sources;
 DROP TABLE IF EXISTS role_permissions;
@@ -120,6 +121,20 @@ CREATE TABLE sync_jobs (
   updated_at DATETIME NOT NULL
 );
 
+CREATE TABLE approvals (
+  id BIGINT PRIMARY KEY,
+  approval_type VARCHAR(50) NOT NULL,
+  target_type VARCHAR(100) NOT NULL,
+  target_id VARCHAR(100) NOT NULL,
+  requested_by VARCHAR(100) NOT NULL,
+  approved_by VARCHAR(100),
+  status VARCHAR(50) NOT NULL,
+  reason VARCHAR(4000),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  resolved_at DATETIME NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -138,4 +153,6 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (3, 'source:read', 'Read sources', 'source', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (4, 'source:write', 'Write sources', 'source', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (5, 'sync:read', 'Read sync jobs', 'sync', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(6, 'sync:write', 'Write sync jobs', 'sync', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(6, 'sync:write', 'Write sync jobs', 'sync', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(7, 'approval:read', 'Read approvals', 'approval', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(8, 'approval:write', 'Write approvals', 'approval', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
