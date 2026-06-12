@@ -22,6 +22,8 @@ node_modules/
 dist/
 coverage/
 *.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
 
 # Logs
 *.log
