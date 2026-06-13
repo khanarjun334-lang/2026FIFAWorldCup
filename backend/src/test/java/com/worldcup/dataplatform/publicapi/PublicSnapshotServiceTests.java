@@ -23,6 +23,7 @@ import com.worldcup.dataplatform.publication.dto.PublicationMutationContext;
 import com.worldcup.dataplatform.publication.dto.PublicationPublishRequest;
 import com.worldcup.dataplatform.publication.service.PublicationService;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,6 +70,34 @@ class PublicSnapshotServiceTests {
         assertThat(snapshot.sourceVersion()).isEqualTo(1);
         assertThat(snapshotMap(snapshot)).containsEntry("publishState", "PUBLISHED");
         assertThat(snapshotMap(snapshot)).containsEntry("factKey", "current_club");
+    }
+
+    @Test
+    void findsCurrentFactSnapshotsByEntity() {
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-public-snapshot-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-public-snapshot-club-100-v1",
+                "Current club candidate"
+        );
+        publish(name, "PUB-20260613-NAME-001");
+        publish(currentClub, "PUB-20260613-CLUB-001");
+
+        List<PublicSnapshotResponse> snapshots = publicSnapshotService.findCurrentByEntity("PLAYER", "100");
+
+        assertThat(snapshots).hasSize(2);
+        assertThat(snapshots).extracting(snapshot -> snapshotMap(snapshot).get("factKey"))
+                .containsExactlyInAnyOrder("name", "current_club");
+        assertThat(snapshots).extracting(PublicSnapshotResponse::publicationBatchId)
+                .containsExactlyInAnyOrder("PUB-20260613-NAME-001", "PUB-20260613-CLUB-001");
     }
 
     @Test
@@ -127,16 +156,32 @@ class PublicSnapshotServiceTests {
     }
 
     private FactResponse createApprovedFact(String entityId) {
+        return createApprovedFact(
+                entityId,
+                "current_club",
+                Map.of("value", "Manchester City", "confidence", 0.92),
+                "hash-public-snapshot-" + entityId + "-current-club",
+                "Current club candidate"
+        );
+    }
+
+    private FactResponse createApprovedFact(
+            String entityId,
+            String factKey,
+            Map<String, Object> valueJson,
+            String sourceHash,
+            String summary
+    ) {
         FactResponse fact = factService.create(new FactCreateRequest(
                 entityId.startsWith("TEAM") ? "TEAM" : "PLAYER",
                 entityId,
-                "current_club",
+                factKey,
                 "OBJECT",
-                Map.of("value", "Manchester City", "confidence", 0.92),
+                valueJson,
                 null,
-                "hash-public-snapshot-" + entityId,
+                sourceHash,
                 new BigDecimal("0.92"),
-                "Current club candidate"
+                summary
         ), factContext());
         return factService.updateState(
                 fact.id(),

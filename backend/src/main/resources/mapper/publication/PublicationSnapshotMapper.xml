@@ -83,6 +83,14 @@
           AND is_current = TRUE
     </update>
 
+    <update id="clearCurrentById">
+        UPDATE publication_snapshots
+        SET is_current = FALSE,
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+          AND is_current = TRUE
+    </update>
+
     <update id="setCurrent">
         UPDATE publication_snapshots
         SET is_current = TRUE,
@@ -115,6 +123,16 @@
           AND is_current = TRUE
         ORDER BY updated_at DESC, id DESC
         LIMIT 1
+    </select>
+
+    <select id="selectCurrentListByEntity" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND is_current = TRUE
+        ORDER BY updated_at DESC, id DESC
     </select>
 
     <select id="selectByBatch" resultMap="PublicationSnapshotResultMap">

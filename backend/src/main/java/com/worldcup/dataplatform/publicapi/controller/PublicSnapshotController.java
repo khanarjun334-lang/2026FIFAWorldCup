@@ -5,6 +5,7 @@ import com.worldcup.dataplatform.common.pagination.PageResult;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
 import com.worldcup.dataplatform.publicapi.service.PublicSnapshotService;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,6 +33,14 @@ public class PublicSnapshotController {
                 page,
                 pageSize
         )));
+    }
+
+    @GetMapping("/api/public/snapshots/{entityType}/{entityId}/facts")
+    public ApiResponse<List<PublicSnapshotResponse>> findCurrentSnapshotFacts(
+            @PathVariable String entityType,
+            @PathVariable String entityId
+    ) {
+        return ApiResponse.ok(publicSnapshotService.findCurrentByEntity(entityType, entityId));
     }
 
     @GetMapping("/api/public/snapshots/{entityType}/{entityId}")

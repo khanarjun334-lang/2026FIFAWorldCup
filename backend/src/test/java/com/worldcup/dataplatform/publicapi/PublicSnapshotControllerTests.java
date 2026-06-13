@@ -1,5 +1,6 @@
 package com.worldcup.dataplatform.publicapi;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -83,6 +84,33 @@ class PublicSnapshotControllerTests {
     }
 
     @Test
+    void publicSnapshotEntityFactsDoesNotRequireBearerToken() throws Exception {
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-public-controller-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-public-controller-club-100-v1",
+                "Current club candidate"
+        );
+        publish(name, "PUB-20260613-NAME-001");
+        publish(currentClub, "PUB-20260613-CLUB-001");
+
+        mockMvc.perform(get("/api/public/snapshots/{entityType}/{entityId}/facts", "PLAYER", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[*].snapshotJson.factKey")
+                        .value(containsInAnyOrder("name", "current_club")))
+                .andExpect(jsonPath("$.data[*].sourceFactId").doesNotExist());
+    }
+
+    @Test
     void publicSnapshotDetailReturnsNotFoundForUnpublishedEntity() throws Exception {
         mockMvc.perform(get("/api/public/snapshots/{entityType}/{entityId}", "PLAYER", "404"))
                 .andExpect(status().isNotFound())
@@ -99,16 +127,32 @@ class PublicSnapshotControllerTests {
     }
 
     private FactResponse createApprovedFact(String entityId) {
+        return createApprovedFact(
+                entityId,
+                "current_club",
+                Map.of("value", "Manchester City", "confidence", 0.92),
+                "hash-public-controller-" + entityId + "-current-club",
+                "Current club candidate"
+        );
+    }
+
+    private FactResponse createApprovedFact(
+            String entityId,
+            String factKey,
+            Map<String, Object> valueJson,
+            String sourceHash,
+            String summary
+    ) {
         FactResponse fact = factService.create(new FactCreateRequest(
                 "PLAYER",
                 entityId,
-                "current_club",
+                factKey,
                 "OBJECT",
-                Map.of("value", "Manchester City", "confidence", 0.92),
+                valueJson,
                 null,
-                "hash-public-controller-" + entityId,
+                sourceHash,
                 new BigDecimal("0.92"),
-                "Current club candidate"
+                summary
         ), factContext());
         return factService.updateState(
                 fact.id(),

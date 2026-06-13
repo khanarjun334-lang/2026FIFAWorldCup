@@ -9,6 +9,7 @@ import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
 import com.worldcup.dataplatform.publication.mapper.PublicationSnapshotMapper;
 import com.worldcup.dataplatform.publication.model.PublicationSnapshot;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -38,6 +39,21 @@ public class PublicSnapshotService {
             throw new BusinessException(ErrorCode.NOT_FOUND, "current publication snapshot not found");
         }
         return toResponse(snapshot);
+    }
+
+    public List<PublicSnapshotResponse> findCurrentByEntity(String entityType, String entityId) {
+        String normalizedEntityType = requireText(entityType, "entityType is required");
+        String normalizedEntityId = requireText(entityId, "entityId is required");
+        List<PublicSnapshotResponse> snapshots = publicationSnapshotMapper.selectCurrentListByEntity(
+                normalizedEntityType,
+                normalizedEntityId
+        ).stream()
+                .map(this::toResponse)
+                .toList();
+        if (snapshots.isEmpty()) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "current publication snapshots not found");
+        }
+        return snapshots;
     }
 
     public PageResult<PublicSnapshotResponse> findCurrentPage(PublicSnapshotQuery query) {

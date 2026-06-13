@@ -27,8 +27,11 @@ import com.worldcup.dataplatform.publication.dto.PublicationRollbackRequest;
 import com.worldcup.dataplatform.publication.dto.PublicationRollbackResponse;
 import com.worldcup.dataplatform.publication.dto.PublicationSnapshotResponse;
 import com.worldcup.dataplatform.publication.service.PublicationService;
+import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
+import com.worldcup.dataplatform.publicapi.service.PublicSnapshotService;
 import java.math.BigDecimal;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -51,6 +54,9 @@ class PublicationServiceTests {
 
     @Autowired
     private AuditLogService auditLogService;
+
+    @Autowired
+    private PublicSnapshotService publicSnapshotService;
 
     private final PublicationMutationContext context = new PublicationMutationContext(
             "publisher",
@@ -196,6 +202,91 @@ class PublicationServiceTests {
     }
 
     @Test
+    void publishesDifferentFactKeysAsConcurrentCurrentSnapshotsForSameEntity() {
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-current-club-100-v1",
+                "Current club candidate"
+        );
+
+        ApprovalResponse nameApproval = createApprovedApproval("PUBLICATION", "fact", String.valueOf(name.id()));
+        publicationService.publish(
+                name.id(),
+                new PublicationPublishRequest("PUB-20260613-NAME-001", nameApproval.id(), null),
+                context
+        );
+        ApprovalResponse clubApproval = createApprovedApproval(
+                "PUBLICATION",
+                "fact",
+                String.valueOf(currentClub.id())
+        );
+        publicationService.publish(
+                currentClub.id(),
+                new PublicationPublishRequest("PUB-20260613-CLUB-001", clubApproval.id(), null),
+                context
+        );
+
+        PageResult<com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse> page =
+                publicSnapshotService.findCurrentPage(new PublicSnapshotQuery("PLAYER", "100", 1, 10));
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.list()).extracting(snapshot -> publicSnapshotMap(snapshot).get("factKey"))
+                .containsExactlyInAnyOrder("name", "current_club");
+    }
+
+    @Test
+    void publishingNewVersionReplacesOnlySameFactKey() {
+        FactResponse nameV1 = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-current-club-100-v1",
+                "Current club candidate"
+        );
+        FactResponse nameV2 = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Andres Messi"),
+                "hash-name-100-v2",
+                "Official player full name"
+        );
+
+        publishApprovedFact(nameV1, "PUB-20260613-NAME-001");
+        publishApprovedFact(currentClub, "PUB-20260613-CLUB-001");
+        publishApprovedFact(nameV2, "PUB-20260613-NAME-002");
+
+        PageResult<com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse> page =
+                publicSnapshotService.findCurrentPage(new PublicSnapshotQuery("PLAYER", "100", 1, 10));
+        Map<Object, String> batchByFactKey = page.list().stream()
+                .collect(Collectors.toMap(
+                        snapshot -> publicSnapshotMap(snapshot).get("factKey"),
+                        com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse::publicationBatchId
+                ));
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(batchByFactKey).containsEntry("name", "PUB-20260613-NAME-002");
+        assertThat(batchByFactKey).containsEntry("current_club", "PUB-20260613-CLUB-001");
+        assertThat(page.list()).extracting(com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse::publicationBatchId)
+                .doesNotContain("PUB-20260613-NAME-001");
+    }
+
+    @Test
     void missingRollbackBatchReturnsNotFound() {
         ApprovalResponse rollbackApproval = createApprovedApproval("ROLLBACK", "publication", "PUB-MISSING");
 
@@ -218,18 +309,58 @@ class PublicationServiceTests {
         );
     }
 
+    private FactResponse createApprovedFact(
+            String entityId,
+            String factKey,
+            Map<String, Object> valueJson,
+            String sourceHash,
+            String summary
+    ) {
+        FactResponse fact = createFact(entityId, factKey, valueJson, sourceHash, summary);
+        return factService.updateState(
+                fact.id(),
+                new FactStateUpdateRequest("APPROVED", null, "Verified by official source"),
+                factContext()
+        );
+    }
+
     private FactResponse createFact(String entityId) {
+        return createFact(
+                entityId,
+                "current_club",
+                Map.of("value", "Manchester City", "confidence", 0.92),
+                "hash-current-club-" + entityId,
+                "Current club candidate"
+        );
+    }
+
+    private FactResponse createFact(
+            String entityId,
+            String factKey,
+            Map<String, Object> valueJson,
+            String sourceHash,
+            String summary
+    ) {
         return factService.create(new FactCreateRequest(
                 "PLAYER",
                 entityId,
-                "current_club",
+                factKey,
                 "OBJECT",
-                Map.of("value", "Manchester City", "confidence", 0.92),
+                valueJson,
                 null,
-                "hash-current-club-" + entityId,
+                sourceHash,
                 new BigDecimal("0.92"),
-                "Current club candidate"
+                summary
         ), factContext());
+    }
+
+    private void publishApprovedFact(FactResponse fact, String publicationBatchId) {
+        ApprovalResponse approval = createApprovedApproval("PUBLICATION", "fact", String.valueOf(fact.id()));
+        publicationService.publish(
+                fact.id(),
+                new PublicationPublishRequest(publicationBatchId, approval.id(), null),
+                context
+        );
     }
 
     private ApprovalResponse createApprovedApproval(String approvalType, String targetType, String targetId) {
@@ -266,6 +397,13 @@ class PublicationServiceTests {
 
     @SuppressWarnings("unchecked")
     private Map<String, Object> snapshotMap(PublicationSnapshotResponse snapshot) {
+        return (Map<String, Object>) snapshot.snapshotJson();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> publicSnapshotMap(
+            com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse snapshot
+    ) {
         return (Map<String, Object>) snapshot.snapshotJson();
     }
 }

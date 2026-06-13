@@ -126,7 +126,7 @@ public class PublicationService {
         snapshot.setCreatedAt(now);
         snapshot.setUpdatedAt(now);
 
-        publicationSnapshotMapper.clearCurrentByEntity(fact.entityType(), fact.entityId(), now);
+        clearCurrentByEntityAndFactKey(fact.entityType(), fact.entityId(), fact.factKey(), now);
         publicationSnapshotMapper.insert(snapshot);
 
         PublicationRecord record = new PublicationRecord();
@@ -189,7 +189,12 @@ public class PublicationService {
 
         LocalDateTime now = LocalDateTime.now();
         for (PublicationSnapshot snapshot : snapshots) {
-            publicationSnapshotMapper.clearCurrentByEntity(snapshot.getEntityType(), snapshot.getEntityId(), now);
+            clearCurrentByEntityAndFactKey(
+                    snapshot.getEntityType(),
+                    snapshot.getEntityId(),
+                    snapshotFactKey(snapshot),
+                    now
+            );
             publicationSnapshotMapper.setCurrent(snapshot.getId(), now);
         }
 
@@ -298,6 +303,28 @@ public class PublicationService {
         payload.put("sourceFactId", fact.id());
         payload.put("sourceVersion", fact.currentVersion());
         return payload;
+    }
+
+    private void clearCurrentByEntityAndFactKey(
+            String entityType,
+            String entityId,
+            String factKey,
+            LocalDateTime updatedAt
+    ) {
+        publicationSnapshotMapper.selectCurrentListByEntity(entityType, entityId).stream()
+                .filter(snapshot -> factKey.equals(snapshotFactKey(snapshot)))
+                .forEach(snapshot -> publicationSnapshotMapper.clearCurrentById(snapshot.getId(), updatedAt));
+    }
+
+    private String snapshotFactKey(PublicationSnapshot snapshot) {
+        Object parsedSnapshot = fromJson(snapshot.getSnapshotJson());
+        if (parsedSnapshot instanceof Map<?, ?> snapshotMap) {
+            Object factKey = snapshotMap.get("factKey");
+            if (factKey instanceof String text && StringUtils.hasText(text)) {
+                return text;
+            }
+        }
+        throw new BusinessException(ErrorCode.INTERNAL_ERROR, "publication snapshot is missing factKey");
     }
 
     private void validateFactId(Long factId) {

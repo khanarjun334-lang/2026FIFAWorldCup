@@ -25,6 +25,11 @@ public interface PublicationSnapshotMapper {
             @Param("entityId") String entityId
     );
 
+    List<PublicationSnapshot> selectCurrentListByEntity(
+            @Param("entityType") String entityType,
+            @Param("entityId") String entityId
+    );
+
     List<PublicationSnapshot> selectByBatch(@Param("publicationBatchId") String publicationBatchId);
 
     long countCurrentByQuery(@Param("query") PublicSnapshotQuery query);
@@ -40,6 +45,8 @@ public interface PublicationSnapshotMapper {
             @Param("entityId") String entityId,
             @Param("updatedAt") LocalDateTime updatedAt
     );
+
+    int clearCurrentById(@Param("id") Long id, @Param("updatedAt") LocalDateTime updatedAt);
 
     int setCurrent(@Param("id") Long id, @Param("updatedAt") LocalDateTime updatedAt);
 }
