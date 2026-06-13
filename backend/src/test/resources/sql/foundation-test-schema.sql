@@ -2,6 +2,8 @@ DROP TABLE IF EXISTS admin_access_tokens;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS approvals;
 DROP TABLE IF EXISTS system_rules;
+DROP TABLE IF EXISTS publication_records;
+DROP TABLE IF EXISTS publication_snapshots;
 DROP TABLE IF EXISTS review_tasks;
 DROP TABLE IF EXISTS evidences;
 DROP TABLE IF EXISTS facts;
@@ -199,6 +201,35 @@ CREATE TABLE review_tasks (
   resolved_at DATETIME NULL
 );
 
+CREATE TABLE publication_snapshots (
+  id BIGINT PRIMARY KEY,
+  publication_batch_id VARCHAR(100) NOT NULL,
+  entity_type VARCHAR(50) NOT NULL,
+  entity_id VARCHAR(100) NOT NULL,
+  snapshot_json VARCHAR(4000) NOT NULL,
+  snapshot_hash VARCHAR(128) NOT NULL,
+  source_fact_id BIGINT NULL,
+  source_version INT NULL,
+  is_current BOOLEAN DEFAULT FALSE,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE publication_records (
+  id BIGINT PRIMARY KEY,
+  fact_id BIGINT NOT NULL,
+  published_version INT NOT NULL,
+  publish_status VARCHAR(50) NOT NULL,
+  publication_batch_id VARCHAR(100),
+  snapshot_id BIGINT NULL,
+  published_at DATETIME,
+  published_by VARCHAR(100),
+  publish_note VARCHAR(4000),
+  approval_record_id BIGINT NULL,
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL
+);
+
 INSERT INTO dictionaries (id, dict_type, dict_key, dict_value, sort_order, enabled, created_at, updated_at) VALUES
 (1, 'competition_status', 'ACTIVE', 'Active', 2, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (2, 'competition_status', 'DRAFT', 'Draft', 1, TRUE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -232,4 +263,7 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (13, 'evidence:read', 'Read evidences', 'evidence', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (14, 'evidence:write', 'Write evidences', 'evidence', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (15, 'review:read', 'Read review tasks', 'review', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(16, 'review:write', 'Write review tasks', 'review', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(16, 'review:write', 'Write review tasks', 'review', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(17, 'publication:read', 'Read publications', 'publication', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(18, 'publication:publish', 'Publish facts', 'publication', 'publish', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(19, 'publication:rollback', 'Rollback publication', 'publication', 'rollback', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.publication.mapper.PublicationSnapshotMapper">
+    <resultMap id="PublicationSnapshotResultMap" type="com.worldcup.dataplatform.publication.model.PublicationSnapshot">
+        <id property="id" column="id"/>
+        <result property="publicationBatchId" column="publication_batch_id"/>
+        <result property="entityType" column="entity_type"/>
+        <result property="entityId" column="entity_id"/>
+        <result property="snapshotJson" column="snapshot_json"/>
+        <result property="snapshotHash" column="snapshot_hash"/>
+        <result property="sourceFactId" column="source_fact_id"/>
+        <result property="sourceVersion" column="source_version"/>
+        <result property="current" column="is_current"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="PublicationSnapshotColumns">
+        id,
+        publication_batch_id,
+        entity_type,
+        entity_id,
+        snapshot_json,
+        snapshot_hash,
+        source_fact_id,
+        source_version,
+        is_current,
+        created_at,
+        updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.publication.model.PublicationSnapshot">
+        INSERT INTO publication_snapshots (
+            id,
+            publication_batch_id,
+            entity_type,
+            entity_id,
+            snapshot_json,
+            snapshot_hash,
+            source_fact_id,
+            source_version,
+            is_current,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{publicationBatchId},
+            #{entityType},
+            #{entityId},
+            #{snapshotJson},
+            #{snapshotHash},
+            #{sourceFactId},
+            #{sourceVersion},
+            #{current},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="clearCurrentByEntity">
+        UPDATE publication_snapshots
+        SET is_current = FALSE,
+            updated_at = #{updatedAt}
+        WHERE entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND is_current = TRUE
+    </update>
+
+    <update id="setCurrent">
+        UPDATE publication_snapshots
+        SET is_current = TRUE,
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByBatchAndEntity" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE publication_batch_id = #{publicationBatchId}
+          AND entity_type = #{entityType}
+          AND entity_id = #{entityId}
+    </select>
+
+    <select id="selectCurrentByEntity" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND is_current = TRUE
+        ORDER BY updated_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByBatch" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE publication_batch_id = #{publicationBatchId}
+        ORDER BY entity_type ASC, entity_id ASC, id ASC
+    </select>
+</mapper>

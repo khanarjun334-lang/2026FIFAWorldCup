@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.publication.mapper.PublicationRecordMapper">
+    <resultMap id="PublicationRecordResultMap" type="com.worldcup.dataplatform.publication.model.PublicationRecord">
+        <id property="id" column="id"/>
+        <result property="factId" column="fact_id"/>
+        <result property="publishedVersion" column="published_version"/>
+        <result property="publishStatus" column="publish_status"/>
+        <result property="publicationBatchId" column="publication_batch_id"/>
+        <result property="snapshotId" column="snapshot_id"/>
+        <result property="publishedAt" column="published_at"/>
+        <result property="publishedBy" column="published_by"/>
+        <result property="publishNote" column="publish_note"/>
+        <result property="approvalRecordId" column="approval_record_id"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+    </resultMap>
+
+    <sql id="PublicationRecordColumns">
+        id,
+        fact_id,
+        published_version,
+        publish_status,
+        publication_batch_id,
+        snapshot_id,
+        published_at,
+        published_by,
+        publish_note,
+        approval_record_id,
+        created_at,
+        updated_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.factId != null">
+                fact_id = #{query.factId}
+            </if>
+            <if test="query.publishStatus != null and query.publishStatus != ''">
+                AND publish_status = #{query.publishStatus}
+            </if>
+            <if test="query.publicationBatchId != null and query.publicationBatchId != ''">
+                AND publication_batch_id = #{query.publicationBatchId}
+            </if>
+            <if test="query.publishedBy != null and query.publishedBy != ''">
+                AND published_by = #{query.publishedBy}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.publication.model.PublicationRecord">
+        INSERT INTO publication_records (
+            id,
+            fact_id,
+            published_version,
+            publish_status,
+            publication_batch_id,
+            snapshot_id,
+            published_at,
+            published_by,
+            publish_note,
+            approval_record_id,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{factId},
+            #{publishedVersion},
+            #{publishStatus},
+            #{publicationBatchId},
+            #{snapshotId},
+            #{publishedAt},
+            #{publishedBy},
+            #{publishNote},
+            #{approvalRecordId},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <select id="selectById" resultMap="PublicationRecordResultMap">
+        SELECT
+        <include refid="PublicationRecordColumns"/>
+        FROM publication_records
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM publication_records
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="PublicationRecordResultMap">
+        SELECT
+        <include refid="PublicationRecordColumns"/>
+        FROM publication_records
+        <include refid="QueryWhere"/>
+        ORDER BY published_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
