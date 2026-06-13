@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.worldcup.dataplatform.review.mapper.ReviewTaskMapper">
+    <resultMap id="ReviewTaskResultMap" type="com.worldcup.dataplatform.review.model.ReviewTask">
+        <id property="id" column="id"/>
+        <result property="factId" column="fact_id"/>
+        <result property="assignedTo" column="assigned_to"/>
+        <result property="status" column="status"/>
+        <result property="decision" column="decision"/>
+        <result property="decisionNote" column="decision_note"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="updatedAt" column="updated_at"/>
+        <result property="resolvedAt" column="resolved_at"/>
+    </resultMap>
+
+    <sql id="ReviewTaskColumns">
+        id,
+        fact_id,
+        assigned_to,
+        status,
+        decision,
+        decision_note,
+        created_at,
+        updated_at,
+        resolved_at
+    </sql>
+
+    <sql id="QueryWhere">
+        <where>
+            <if test="query.factId != null">
+                fact_id = #{query.factId}
+            </if>
+            <if test="query.assignedTo != null and query.assignedTo != ''">
+                AND assigned_to = #{query.assignedTo}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND status = #{query.status}
+            </if>
+            <if test="query.decision != null and query.decision != ''">
+                AND decision = #{query.decision}
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insert" parameterType="com.worldcup.dataplatform.review.model.ReviewTask">
+        INSERT INTO review_tasks (
+            id,
+            fact_id,
+            assigned_to,
+            status,
+            decision,
+            decision_note,
+            created_at,
+            updated_at,
+            resolved_at
+        ) VALUES (
+            #{id},
+            #{factId},
+            #{assignedTo},
+            #{status},
+            #{decision},
+            #{decisionNote},
+            #{createdAt},
+            #{updatedAt},
+            #{resolvedAt}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.worldcup.dataplatform.review.model.ReviewTask">
+        UPDATE review_tasks
+        SET assigned_to = #{assignedTo},
+            status = #{status},
+            decision = #{decision},
+            decision_note = #{decisionNote},
+            updated_at = #{updatedAt},
+            resolved_at = #{resolvedAt}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectById" resultMap="ReviewTaskResultMap">
+        SELECT
+        <include refid="ReviewTaskColumns"/>
+        FROM review_tasks
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM review_tasks
+        <include refid="QueryWhere"/>
+    </select>
+
+    <select id="selectPage" resultMap="ReviewTaskResultMap">
+        SELECT
+        <include refid="ReviewTaskColumns"/>
+        FROM review_tasks
+        <include refid="QueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+</mapper>
