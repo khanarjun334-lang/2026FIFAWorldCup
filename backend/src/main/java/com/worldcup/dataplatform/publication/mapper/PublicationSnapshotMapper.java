@@ -1,6 +1,7 @@
 package com.worldcup.dataplatform.publication.mapper;
 
 import com.worldcup.dataplatform.publication.model.PublicationSnapshot;
+import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -25,6 +26,14 @@ public interface PublicationSnapshotMapper {
     );
 
     List<PublicationSnapshot> selectByBatch(@Param("publicationBatchId") String publicationBatchId);
+
+    long countCurrentByQuery(@Param("query") PublicSnapshotQuery query);
+
+    List<PublicationSnapshot> selectCurrentPage(
+            @Param("query") PublicSnapshotQuery query,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
 
     int clearCurrentByEntity(
             @Param("entityType") String entityType,

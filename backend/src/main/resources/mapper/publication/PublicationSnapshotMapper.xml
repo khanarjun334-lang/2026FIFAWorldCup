@@ -31,6 +31,21 @@
         updated_at
     </sql>
 
+    <sql id="CurrentQueryWhere">
+        <where>
+            is_current = TRUE
+            <if test="query.entityType != null and query.entityType != ''">
+                AND entity_type = #{query.entityType}
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    entity_id LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR publication_batch_id LIKE CONCAT('%', #{query.keyword}, '%')
+                )
+            </if>
+        </where>
+    </sql>
+
     <insert id="insert" parameterType="com.worldcup.dataplatform.publication.model.PublicationSnapshot">
         INSERT INTO publication_snapshots (
             id,
@@ -108,5 +123,20 @@
         FROM publication_snapshots
         WHERE publication_batch_id = #{publicationBatchId}
         ORDER BY entity_type ASC, entity_id ASC, id ASC
+    </select>
+
+    <select id="countCurrentByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM publication_snapshots
+        <include refid="CurrentQueryWhere"/>
+    </select>
+
+    <select id="selectCurrentPage" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        <include refid="CurrentQueryWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{limit} OFFSET #{offset}
     </select>
 </mapper>

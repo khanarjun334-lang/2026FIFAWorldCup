@@ -1,0 +1,184 @@
+package com.worldcup.dataplatform.publicapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.worldcup.dataplatform.approval.dto.ApprovalCreateRequest;
+import com.worldcup.dataplatform.approval.dto.ApprovalDecisionRequest;
+import com.worldcup.dataplatform.approval.dto.ApprovalMutationContext;
+import com.worldcup.dataplatform.approval.dto.ApprovalResponse;
+import com.worldcup.dataplatform.approval.service.ApprovalService;
+import com.worldcup.dataplatform.common.error.BusinessException;
+import com.worldcup.dataplatform.common.error.ErrorCode;
+import com.worldcup.dataplatform.common.pagination.PageResult;
+import com.worldcup.dataplatform.fact.dto.FactCreateRequest;
+import com.worldcup.dataplatform.fact.dto.FactMutationContext;
+import com.worldcup.dataplatform.fact.dto.FactResponse;
+import com.worldcup.dataplatform.fact.dto.FactStateUpdateRequest;
+import com.worldcup.dataplatform.fact.service.FactService;
+import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
+import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
+import com.worldcup.dataplatform.publicapi.service.PublicSnapshotService;
+import com.worldcup.dataplatform.publication.dto.PublicationMutationContext;
+import com.worldcup.dataplatform.publication.dto.PublicationPublishRequest;
+import com.worldcup.dataplatform.publication.service.PublicationService;
+import java.math.BigDecimal;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+
+@SpringBootTest
+@ActiveProfiles("test")
+@Sql("/sql/foundation-test-schema.sql")
+class PublicSnapshotServiceTests {
+
+    @Autowired
+    private PublicSnapshotService publicSnapshotService;
+
+    @Autowired
+    private PublicationService publicationService;
+
+    @Autowired
+    private FactService factService;
+
+    @Autowired
+    private ApprovalService approvalService;
+
+    private final PublicationMutationContext publicationContext = new PublicationMutationContext(
+            "publisher",
+            "req-public-snapshot-1",
+            "trace-public-snapshot-1",
+            "127.0.0.1",
+            "JUnit"
+    );
+
+    @Test
+    void findsCurrentSnapshotByEntity() {
+        FactResponse fact = createApprovedFact("100");
+        publish(fact, "PUB-20260613-001");
+
+        PublicSnapshotResponse snapshot = publicSnapshotService.findCurrent("PLAYER", "100");
+
+        assertThat(snapshot.entityType()).isEqualTo("PLAYER");
+        assertThat(snapshot.entityId()).isEqualTo("100");
+        assertThat(snapshot.publicationBatchId()).isEqualTo("PUB-20260613-001");
+        assertThat(snapshot.snapshotHash()).hasSize(64);
+        assertThat(snapshot.sourceVersion()).isEqualTo(1);
+        assertThat(snapshotMap(snapshot)).containsEntry("publishState", "PUBLISHED");
+        assertThat(snapshotMap(snapshot)).containsEntry("factKey", "current_club");
+    }
+
+    @Test
+    void listsOnlyCurrentSnapshotsByEntityType() {
+        FactResponse first = createApprovedFact("100");
+        publish(first, "PUB-20260613-001");
+        publish(first, "PUB-20260613-002");
+        FactResponse second = createApprovedFact("101");
+        publish(second, "PUB-20260613-003");
+
+        PageResult<PublicSnapshotResponse> page = publicSnapshotService.findCurrentPage(new PublicSnapshotQuery(
+                "PLAYER",
+                null,
+                1,
+                10
+        ));
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.list()).extracting(PublicSnapshotResponse::publicationBatchId)
+                .containsExactly("PUB-20260613-003", "PUB-20260613-002");
+    }
+
+    @Test
+    void filtersCurrentSnapshotsByKeyword() {
+        FactResponse player = createApprovedFact("100");
+        publish(player, "PUB-20260613-001");
+        FactResponse team = createApprovedFact("TEAM-ARG");
+        publish(team, "PUB-20260613-002");
+
+        PageResult<PublicSnapshotResponse> page = publicSnapshotService.findCurrentPage(new PublicSnapshotQuery(
+                null,
+                "ARG",
+                1,
+                10
+        ));
+
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.list()).extracting(PublicSnapshotResponse::entityId).containsExactly("TEAM-ARG");
+    }
+
+    @Test
+    void missingCurrentSnapshotReturnsNotFound() {
+        assertThatThrownBy(() -> publicSnapshotService.findCurrent("PLAYER", "404"))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    private void publish(FactResponse fact, String publicationBatchId) {
+        ApprovalResponse approval = createApprovedApproval("PUBLICATION", "fact", String.valueOf(fact.id()));
+        publicationService.publish(
+                fact.id(),
+                new PublicationPublishRequest(publicationBatchId, approval.id(), "Publish for public API test"),
+                publicationContext
+        );
+    }
+
+    private FactResponse createApprovedFact(String entityId) {
+        FactResponse fact = factService.create(new FactCreateRequest(
+                entityId.startsWith("TEAM") ? "TEAM" : "PLAYER",
+                entityId,
+                "current_club",
+                "OBJECT",
+                Map.of("value", "Manchester City", "confidence", 0.92),
+                null,
+                "hash-public-snapshot-" + entityId,
+                new BigDecimal("0.92"),
+                "Current club candidate"
+        ), factContext());
+        return factService.updateState(
+                fact.id(),
+                new FactStateUpdateRequest("APPROVED", null, "Verified by official source"),
+                factContext()
+        );
+    }
+
+    private ApprovalResponse createApprovedApproval(String approvalType, String targetType, String targetId) {
+        ApprovalResponse approval = approvalService.create(
+                new ApprovalCreateRequest(approvalType, targetType, targetId, "Approved public snapshot operation"),
+                approvalContext()
+        );
+        return approvalService.approve(
+                approval.id(),
+                new ApprovalDecisionRequest("Approved"),
+                approvalContext()
+        );
+    }
+
+    private FactMutationContext factContext() {
+        return new FactMutationContext(
+                publicationContext.actor(),
+                publicationContext.requestId(),
+                publicationContext.traceId(),
+                publicationContext.ipAddress(),
+                publicationContext.userAgent()
+        );
+    }
+
+    private ApprovalMutationContext approvalContext() {
+        return new ApprovalMutationContext(
+                publicationContext.actor(),
+                publicationContext.requestId(),
+                publicationContext.traceId(),
+                publicationContext.ipAddress(),
+                publicationContext.userAgent()
+        );
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> snapshotMap(PublicSnapshotResponse snapshot) {
+        return (Map<String, Object>) snapshot.snapshotJson();
+    }
+}
