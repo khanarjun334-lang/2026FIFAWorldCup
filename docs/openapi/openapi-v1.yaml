@@ -26,6 +26,7 @@ paths:
             type: string
         - name: status
           in: query
+          description: Filters the competition business status in published snapshots. Publication visibility is determined by current public snapshots, not by competition_status.
           schema:
             type: string
         - name: season
@@ -53,65 +54,32 @@ paths:
                 $ref: '#/components/schemas/CompetitionResponse'
   /api/public/competitions/{competitionId}/matches:
     get:
-      summary: List competition matches
+      summary: List published matches for a competition
       parameters:
         - $ref: '#/components/parameters/CompetitionId'
-        - name: stageName
-          in: query
-          schema:
-            type: string
-        - name: date
-          in: query
-          schema:
-            type: string
-            format: date
         - name: status
           in: query
+          description: Filters the match business status in published snapshots.
           schema:
             type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
       responses:
         '200':
-          description: Match page
+          description: Competition match page
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/MatchPageResponse'
-  /api/public/teams/{teamId}:
-    get:
-      summary: Get team detail
-      parameters:
-        - $ref: '#/components/parameters/TeamId'
-      responses:
-        '200':
-          description: Team detail
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TeamResponse'
-  /api/public/teams/{teamId}/squad:
-    get:
-      summary: Get team squad
-      parameters:
-        - $ref: '#/components/parameters/TeamId'
-      responses:
-        '200':
-          description: Team squad
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TeamSquadResponse'
-  /api/public/teams/{teamId}/schedule:
-    get:
-      summary: Get team schedule
-      parameters:
-        - $ref: '#/components/parameters/TeamId'
-      responses:
-        '200':
-          description: Team schedule
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TeamScheduleResponse'
+                $ref: '#/components/schemas/CompetitionMatchPageResponse'
   /api/public/players/{playerId}:
     get:
       summary: Get player detail
@@ -124,71 +92,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/PlayerResponse'
-  /api/public/players/{playerId}/profile:
+  /api/public/dictionaries:
     get:
-      summary: Get player profile
+      summary: List enabled dictionary items
       parameters:
-        - $ref: '#/components/parameters/PlayerId'
-      responses:
-        '200':
-          description: Player profile
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/PlayerProfileResponse'
-  /api/public/players/{playerId}/evidence-summary:
-    get:
-      summary: Get published evidence summary for a player
-      parameters:
-        - $ref: '#/components/parameters/PlayerId'
-      responses:
-        '200':
-          description: Player evidence summary
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EvidenceSummaryResponse'
-  /api/public/matches/{matchId}:
-    get:
-      summary: Get match detail
-      parameters:
-        - $ref: '#/components/parameters/MatchId'
-      responses:
-        '200':
-          description: Match detail
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MatchResponse'
-  /api/public/search:
-    get:
-      summary: Search published public entities
-      parameters:
-        - name: q
+        - name: dictType
           in: query
           required: true
           schema:
             type: string
-            minLength: 2
-        - name: types
-          in: query
-          schema:
-            type: string
       responses:
         '200':
-          description: Search results
+          description: Dictionary items
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SearchResponse'
-  /api/admin/competitions:
-    post:
-      summary: Create competition
-      security:
-        - bearerAuth: []
+                type: array
+                items:
+                  $ref: '#/components/schemas/DictionaryItemResponse'
+  /api/public/snapshots:
+    get:
+      summary: List current public fact snapshots
+      parameters:
+        - name: entityType
+          in: query
+          schema:
+            type: string
+        - name: keyword
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
       responses:
         '200':
-          description: Competition created
+          description: Current public snapshot page
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSnapshotPageResponse'
+  /api/public/snapshots/{entityType}/{entityId}:
+    get:
+      summary: Get aggregated current public facts for an entity
+      parameters:
+        - $ref: '#/components/parameters/EntityType'
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Entity snapshot grouped by factKey
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicEntitySnapshotResponse'
+  /api/public/snapshots/{entityType}/{entityId}/facts:
+    get:
+      summary: List current public fact snapshots for an entity
+      parameters:
+        - $ref: '#/components/parameters/EntityType'
+        - $ref: '#/components/parameters/EntityId'
+      responses:
+        '200':
+          description: Current fact snapshots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicSnapshotListResponse'
   /api/admin/facts:
     post:
       summary: Create fact
@@ -288,13 +265,6 @@ components:
       schema:
         type: integer
         format: int64
-    TeamId:
-      name: teamId
-      in: path
-      required: true
-      schema:
-        type: integer
-        format: int64
     PlayerId:
       name: playerId
       in: path
@@ -302,13 +272,20 @@ components:
       schema:
         type: integer
         format: int64
-    MatchId:
-      name: matchId
+    EntityType:
+      name: entityType
       in: path
       required: true
       schema:
-        type: integer
-        format: int64
+        type: string
+        example: PLAYER
+    EntityId:
+      name: entityId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: '100'
   schemas:
     HealthResponse:
       type: object
@@ -339,6 +316,45 @@ components:
     CompetitionResponse:
       allOf:
         - $ref: '#/components/schemas/Competition'
+    CompetitionMatchPageResponse:
+      type: object
+      properties:
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
+        list:
+          type: array
+          items:
+            $ref: '#/components/schemas/CompetitionMatch'
+    CompetitionMatch:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        competitionId:
+          type: integer
+          format: int64
+        homeTeamId:
+          type: integer
+          format: int64
+        awayTeamId:
+          type: integer
+          format: int64
+        matchTime:
+          type: string
+          example: '2026-06-12T19:00:00'
+        stageName:
+          type: string
+        status:
+          type: string
+        venue:
+          type: string
+        score:
+          type: string
     Competition:
       type: object
       properties:
@@ -356,69 +372,6 @@ components:
         status:
           type: string
         stageConfig:
-          type: array
-          items:
-            type: object
-    TeamResponse:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        competitionId:
-          type: integer
-          format: int64
-        name:
-          type: string
-        country:
-          type: string
-        coachName:
-          type: string
-        formation:
-          type: string
-        publishStatus:
-          type: string
-    TeamSquadResponse:
-      type: object
-      properties:
-        teamId:
-          type: integer
-          format: int64
-        formation:
-          type: string
-        starters:
-          type: array
-          items:
-            $ref: '#/components/schemas/SquadPlayer'
-        substitutes:
-          type: array
-          items:
-            $ref: '#/components/schemas/SquadPlayer'
-    SquadPlayer:
-      type: object
-      properties:
-        playerId:
-          type: integer
-          format: int64
-        name:
-          type: string
-        position:
-          type: string
-        shirtNumber:
-          type: integer
-        profileScore:
-          type: number
-          format: double
-    TeamScheduleResponse:
-      type: object
-      properties:
-        page:
-          type: integer
-        pageSize:
-          type: integer
-        total:
-          type: integer
-        list:
           type: array
           items:
             type: object
@@ -443,28 +396,21 @@ components:
           type: string
         injuryStatus:
           type: string
-    PlayerProfileResponse:
-      type: object
-      additionalProperties:
-        type: object
-    EvidenceSummaryResponse:
+    DictionaryItemResponse:
       type: object
       properties:
-        playerId:
+        id:
           type: integer
           format: int64
-        publishedFactCount:
-          type: integer
-        sourceCount:
-          type: integer
-        lastPublishedAt:
+        dictType:
           type: string
-          format: date-time
-        facts:
-          type: array
-          items:
-            type: object
-    MatchPageResponse:
+        dictKey:
+          type: string
+        dictValue:
+          type: string
+        sortOrder:
+          type: integer
+    PublicSnapshotPageResponse:
       type: object
       properties:
         page:
@@ -476,58 +422,87 @@ components:
         list:
           type: array
           items:
-            $ref: '#/components/schemas/MatchResponse'
-    MatchResponse:
+            $ref: '#/components/schemas/PublicSnapshotResponse'
+    PublicSnapshotListResponse:
+      type: array
+      items:
+        $ref: '#/components/schemas/PublicSnapshotResponse'
+    PublicEntitySnapshotResponse:
+      type: object
+      required: [entityType, entityId, facts, snapshots]
+      properties:
+        entityType:
+          type: string
+        entityId:
+          type: string
+        facts:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/PublicSnapshotPayload'
+        snapshots:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicSnapshotResponse'
+        updatedAt:
+          type: string
+          format: date-time
+    PublicSnapshotResponse:
       type: object
       properties:
         id:
           type: integer
           format: int64
-        competitionId:
-          type: integer
-          format: int64
-        homeTeamId:
-          type: integer
-          format: int64
-        awayTeamId:
-          type: integer
-          format: int64
-        homeTeamName:
+        publicationBatchId:
           type: string
-        awayTeamName:
+        entityType:
           type: string
-        matchTime:
+        entityId:
+          type: string
+        factKey:
+          type: string
+        snapshotJson:
+          $ref: '#/components/schemas/PublicSnapshotPayload'
+        snapshotHash:
+          type: string
+        sourceVersion:
+          type: integer
+        createdAt:
           type: string
           format: date-time
-        venue:
+        updatedAt:
           type: string
-        stageName:
-          type: string
-        status:
-          type: string
-        score:
-          type: string
-          nullable: true
-        keyEvents:
-          type: array
-          items:
-            type: object
-    SearchResponse:
+          format: date-time
+    PublicSnapshotPayload:
       type: object
       properties:
-        list:
-          type: array
-          items:
-            type: object
-            properties:
-              type:
-                type: string
-              id:
-                type: integer
-                format: int64
-              title:
-                type: string
-              subtitle:
-                type: string
-              targetUrl:
-                type: string
+        publicationBatchId:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+        factKey:
+          type: string
+        valueType:
+          type: string
+        valueJson:
+          type: object
+        effectiveAt:
+          type: string
+          format: date-time
+          nullable: true
+        sourceHash:
+          type: string
+        confidence:
+          type: number
+        reviewState:
+          type: string
+        publishState:
+          type: string
+          enum: [PUBLISHED]
+        currentVersion:
+          type: integer
+        summary:
+          type: string
+        sourceVersion:
+          type: integer

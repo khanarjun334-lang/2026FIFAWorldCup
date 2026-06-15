@@ -1,0 +1,97 @@
+# Route-to-API 冻结矩阵
+
+日期：2026-06-16
+
+本文档对应排期 BE-C02，用来冻结 v1.0 前端路由、后端 Controller、OpenAPI 草案和后台 RBAC 权限的对应关系。前端接入真实 API、后端新增 Controller、OpenAPI 扩展或权限码调整时，必须同步更新本文档。
+
+## 冻结规则
+
+- OpenAPI 只记录当前已经实现且有 Controller 映射的路径，不能提前写入未实现接口。
+- 前端 v1.0 页面只能接入本文档标记为 `Ready` 或 `Partial` 且已实现的 API。
+- 浏览器端不能直接调用 `/api/internal/**`；内部接口只允许服务端到服务端使用 Bearer token + HMAC + nonce。
+- `/api/admin/**` 必须经过 Bearer token + RBAC；未匹配权限规则的后台接口默认拒绝。
+- 新增页面路由、API 路径、权限码或发布态读取模型时，必须同步更新本文档、OpenAPI 草案和相关测试。
+
+## 状态说明
+
+| 状态 | 含义 |
+| --- | --- |
+| `Ready` | 页面需要的主要后端接口已经存在，权限边界清晰，可以进入真实 API 联调。 |
+| `Partial` | 部分接口已存在，但仍缺少聚合、详情、操作或页面专用接口。 |
+| `Gap` | 当前页面核心接口尚未实现，不能按设计稿完成真实联调。 |
+| `Static shell` | 当前只能保留静态壳或本地假数据，不应对外声明已完成联调。 |
+
+## 公开站点路由
+
+| 前端路由 | 页面/场景 | 状态 | 已实现 API | 仍缺接口/任务 | 认证与权限 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/` | 公开首页 | `Partial` | `GET /api/public/competitions`, `GET /api/public/dictionaries` | `GET /api/public/search`；首页聚合卡片 API。对应 BE-P03。 | 无认证，只读发布态。 | 赛事列表必须来自发布快照，不能读 `competitions` 当前态。 |
+| `/competitions/:competitionId` | 赛事详情 | `Partial` | `GET /api/public/competitions/{competitionId}`, `GET /api/public/competitions/{competitionId}/matches` | 参赛队伍、统计摘要。对应 BE-P02。 | 无认证，只读发布态。 | 详情和赛事维度赛程均从发布快照聚合读取。 |
+| `/teams/:teamId` | 球队详情 | `Gap` | 无 typed public team API | `GET /api/public/teams/{teamId}`, squad, schedule。对应 BE-P02。 | 无认证，只读发布态。 | 不能用通用 snapshot 详情替代正式 typed 页面接口。 |
+| `/players/:playerId` | 球员详情 | `Partial` | `GET /api/public/players/{playerId}` | 球员档案增强、证据摘要、所属球队/赛事聚合。对应 BE-P04。 | 无认证，只读发布态。 | 已有基础读取入口，页面级数据还不完整。 |
+| `/matches` | 赛程列表 | `Gap` | `GET /api/public/competitions/{competitionId}/matches` 仅支持赛事详情内赛程 | `GET /api/public/matches` 全局赛程列表。对应 BE-P03。 | 无认证，只读发布态。 | 当前全局赛程页不能从后台事实接口或 internal 接口拼装公开赛程。 |
+| `/matches/:matchId` | 比赛详情 | `Gap` | 无 public match detail API | `GET /api/public/matches/{matchId}`。对应 BE-P03。 | 无认证，只读发布态。 | 比赛页需要比分、状态、场馆、参赛双方和证据摘要模型。 |
+
+## 后台路由
+
+| 前端路由 | 页面/场景 | 状态 | 已实现 API | 权限要求 | 仍缺接口/任务 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `/admin/login` | 后台登录 | `Ready` | `POST /api/admin/auth/login` | 无登录态要求 | 无 | 登录成功后前端保存 Bearer token。 |
+| `/admin` | 后台概览 | `Partial` | `GET /api/admin/auth/me`, `GET /api/admin/sync-jobs`, `GET /api/admin/review-tasks`, `GET /api/admin/publications`, `GET /api/admin/audit-logs` | 登录态；`sync:read`, `review:read`, `publication:read`, `audit:read` | 后台 dashboard 聚合 API。 | 可先由多个现有接口组合，但需要处理部分权限缺失时的降级展示。 |
+| `/admin/data-operations` | 数据运营总览 | `Partial` | `GET /api/admin/sync-jobs`, `GET /api/admin/sources`, `GET /api/admin/review-tasks` | `sync:read`, `source:read`, `review:read` | 运营聚合指标 API。 | 当前适合作为列表组合页，不应承诺聚合指标完整。 |
+| `/admin/ingestion/tasks` | 同步任务列表 | `Ready` | `GET /api/admin/sync-jobs`, `GET /api/admin/sync-jobs/{jobId}` | `sync:read` | 无 | 浏览器端只读任务状态。 |
+| `/admin/ingestion/runs/:runId` | 同步运行详情 | `Partial` | `GET /api/admin/sync-jobs/{jobId}` | `sync:read` | Admin 侧重试、死信重放代理接口。 | 现有 retry/replay 是 `/api/internal/**`，浏览器端不能直接调用。 |
+| `/admin/reviews` | 审核任务列表 | `Ready` | `GET /api/admin/review-tasks`, `POST /api/admin/review-tasks` | `review:read`, `review:write` | 无 | 新建审核任务需要结合事实选择器。 |
+| `/admin/reviews/:reviewId` | 审核详情 | `Ready` | `GET /api/admin/review-tasks/{taskId}`, `POST /api/admin/review-tasks/{taskId}/approve`, `POST /api/admin/review-tasks/{taskId}/reject`, `POST /api/admin/review-tasks/{taskId}/request-evidence`, `GET /api/admin/facts/{factId}`, `GET /api/admin/facts/{factId}/evidences` | `review:read`, `review:write`, `fact:read`, `evidence:read` | 无 | 审核动作必须写入审计日志。 |
+| `/admin/conflicts` | 证据冲突处理 | `Partial` | `GET /api/admin/evidences`, `PUT /api/admin/evidences/{evidenceId}/conflict` | `evidence:read`, `evidence:write` | 冲突专用列表/筛选 API。 | 现阶段可用 evidence list + conflict flag 支撑基础操作。 |
+| `/admin/entities` | 实体管理总览 | `Gap` | `GET /api/admin/facts`, `POST /api/admin/facts` | `fact:read`, `fact:write` | Admin competition/team/player/match typed CRUD。对应 BE-E01。 | 事实接口不是完整实体管理 API。 |
+| `/admin/competitions/:competitionId` | 后台赛事编辑 | `Gap` | `GET /api/admin/facts`, `GET /api/admin/facts/{factId}` | `fact:read` | Admin competition typed detail/update。对应 BE-E01。 | 不能直接写 `competitions` 作为公开发布态。 |
+| `/admin/teams/:teamId` | 后台球队编辑 | `Gap` | `GET /api/admin/facts`, `GET /api/admin/facts/{factId}` | `fact:read` | Admin team typed detail/update。对应 BE-E01。 | 需要和公开球队 projection 保持发布链路一致。 |
+| `/admin/players/:playerId` | 后台球员编辑 | `Gap` | `GET /api/admin/facts`, `GET /api/admin/facts/{factId}` | `fact:read` | Admin player typed detail/update。对应 BE-E01。 | 已有公开球员读取不等于后台编辑 API。 |
+| `/admin/matches/:matchId` | 后台比赛编辑 | `Gap` | `GET /api/admin/facts`, `GET /api/admin/facts/{factId}` | `fact:read` | Admin match typed detail/update。对应 BE-E01。 | 比赛数据需要赛程、比分、状态和证据链。 |
+| `/admin/evidence` | 证据管理 | `Ready` | `GET /api/admin/evidences`, `GET /api/admin/evidences/{evidenceId}`, `GET /api/admin/facts/{factId}/evidences`, `POST /api/admin/facts/{factId}/evidences`, `PUT /api/admin/evidences/{evidenceId}/conflict` | `evidence:read`, `evidence:write` | 无 | 证据新增必须绑定 fact。 |
+| `/admin/sources` | 数据来源管理 | `Ready` | `GET /api/admin/sources`, `GET /api/admin/sources/{sourceId}`, `POST /api/admin/sources`, `PUT /api/admin/sources/{sourceId}`, `PATCH /api/admin/sources/{sourceId}/enabled` | `source:read`, `source:write` | 无 | 可进入真实 API 联调。 |
+| `/admin/rules` | 规则管理 | `Ready` | `GET /api/admin/rules`, `GET /api/admin/rules/{ruleId}`, `POST /api/admin/rules`, `PUT /api/admin/rules/{ruleId}`, `PATCH /api/admin/rules/{ruleId}/enabled` | `rule:read`, `rule:write` | 无 | 可进入真实 API 联调。 |
+| `/admin/publication` | 发布管理 | `Ready` | `GET /api/admin/publications`, `POST /api/admin/publications/{factId}/publish`, `POST /api/admin/publications/{publicationBatchId}/rollback` | `publication:read`, `publication:publish`, `publication:rollback` | 发布前校验增强。 | 发布后公开 API 读取发布快照。 |
+| `/admin/audit` | 审计日志 | `Partial` | `GET /api/admin/audit-logs` | `audit:read` | 审计详情/导出 API。 | 当前可先使用列表 payload 展示详情抽屉。 |
+| `/admin/users` | 用户、角色、权限只读管理 | `Partial` | `GET /api/admin/users`, `GET /api/admin/roles`, `GET /api/admin/permissions` | `user:read`, `role:read`, `permission:read` | 用户创建、禁用、角色绑定接口。 | BE-S03 已冻结默认管理员策略，但用户管理仍偏只读。 |
+| `/admin/settings` | 系统设置 | `Static shell` | `GET /api/admin/dictionaries`, `GET /api/admin/dictionaries/grouped` | `dictionary:read` | 系统配置、环境策略、告警配置 API。 | 当前只能展示字典和静态配置说明。 |
+
+## API-only 接口
+
+| API | 用途 | 调用方 | 认证/权限 | 备注 |
+| --- | --- | --- | --- | --- |
+| `GET /api/health` | 健康检查 | 运维、后台概览可读 | 无认证 | 不承载业务健康详情。 |
+| `GET /api/public/snapshots` | 发布快照列表 | 后台排查、只读诊断 | 无认证，只读发布态 | typed 公开页面优先使用 typed public API。 |
+| `GET /api/public/snapshots/{entityType}/{entityId}` | 单实体发布快照 | 后台排查、只读诊断 | 无认证，只读发布态 | 不能作为球队、比赛等正式页面接口替代品。 |
+| `GET /api/public/snapshots/{entityType}/{entityId}/facts` | 单实体已发布事实 | 公开证据摘要、诊断 | 无认证，只读发布态 | 可以作为证据摘要的数据来源。 |
+| `POST /api/internal/sync-jobs/{jobCode}/run` | 触发内部同步任务 | 后端服务、调度器 | Bearer token + HMAC + nonce | 浏览器端禁止直连。 |
+| `POST /api/internal/sync-jobs/{jobId}/report` | 上报同步结果 | 后端服务、worker | Bearer token + HMAC + nonce | 签名覆盖 method/path/query/body hash。 |
+| `POST /api/internal/sync-jobs/{jobId}/retry` | 内部重试 | 后端服务、worker | Bearer token + HMAC + nonce | 如需后台按钮操作，必须新增 admin 代理接口。 |
+| `POST /api/internal/sync-jobs/{jobId}/dead-letter/replay` | 死信重放 | 后端服务、worker | Bearer token + HMAC + nonce | 如需后台按钮操作，必须新增 admin 代理接口。 |
+
+## RBAC 权限码摘要
+
+| 权限码 | 覆盖接口 |
+| --- | --- |
+| `user:read` | `GET /api/admin/users` |
+| `role:read` | `GET /api/admin/roles` |
+| `permission:read` | `GET /api/admin/permissions` |
+| `dictionary:read` | `GET /api/admin/dictionaries`, `GET /api/admin/dictionaries/grouped` |
+| `audit:read` | `GET /api/admin/audit-logs` |
+| `source:read` / `source:write` | 数据来源读取与写入接口 |
+| `sync:read` | 同步任务后台读取接口 |
+| `approval:read` / `approval:write` | 审批接口 |
+| `rule:read` / `rule:write` | 规则读取与写入接口 |
+| `fact:read` / `fact:write` | 事实读取与状态变更接口 |
+| `evidence:read` / `evidence:write` | 证据读取、绑定与冲突标记接口 |
+| `review:read` / `review:write` | 审核任务读取与动作接口 |
+| `publication:read` / `publication:publish` / `publication:rollback` | 发布列表、发布和回滚接口 |
+
+## 当前联调阻断
+
+1. 公开球队、比赛详情、全局赛程和搜索 API 尚未实现，公开站点除赛事、赛事维度赛程和球员基础详情外仍不能完整接真实数据。
+2. 后台 typed entity CRUD 尚未实现，`/admin/entities` 及比赛、球队、球员、赛事编辑页只能使用事实接口做有限能力。
+3. 同步 retry/replay 只有 internal 接口，不能从浏览器直接调用；需要 admin 代理接口后再开放按钮。
+4. OpenAPI 当前是已实现 Controller 子集，不能用于生成完整 v1.0 客户端；客户端生成前需要按本文档逐项补齐。
+5. 前端当前仍以路由壳和静态 UI 为主，真实 API 接入应优先从 `Ready` 页面开始，避免在 `Gap` 页面堆临时适配层。

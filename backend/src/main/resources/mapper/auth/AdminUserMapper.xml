@@ -53,6 +53,14 @@
         ORDER BY id ASC
     </select>
 
+    <update id="disableByUsername">
+        UPDATE admin_users
+        SET enabled = FALSE,
+            updated_at = #{updatedAt}
+        WHERE username = #{username}
+          AND enabled = TRUE
+    </update>
+
     <update id="updateLastLoginAt">
         UPDATE admin_users
         SET last_login_at = #{lastLoginAt},

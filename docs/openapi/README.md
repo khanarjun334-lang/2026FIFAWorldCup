@@ -1,11 +1,13 @@
 # OpenAPI 文档
 
-`openapi-v1.yaml` 是当前平台 OpenAPI 草案，但截至 2026-06-13 尚未与已实现后端 Controller 完全同步。
+`openapi-v1.yaml` 是当前平台 OpenAPI 草案。截至 2026-06-16，它已收敛到当前已实现的后端 Controller 子集；尚未实现的 v1.0 规划接口不会提前写入草案。
 
-已知漂移：
+当前约束：
 
-- 草案仍包含当前 Controller 中不存在的公开赛事、球队、比赛和搜索接口。
-- 当前已实现的公开快照、公开球员、字典、认证、来源、规则、事实、证据、审核任务、审批、发布、审计日志和同步任务接口没有完整进入草案。
-- `/api/admin/**` 的认证行为和 `/api/internal/**` 同步接口的未认证状态，需要在对外交付前形成明确契约。
+- 文档中的每个 `method + path` 必须能在当前 Spring MVC Controller 中找到。
+- `OpenApiContractTests` 会读取 `docs/openapi/openapi-v1.yaml` 并校验文档路径是 Controller 映射的子集。
+- teams、public match detail/global schedule、search、player profile/evidence-summary 和 admin competition 等尚未落地接口，需要在实现 Controller 和测试后再加入草案。
+- `/api/admin/**` 当前已有 Bearer token + 端点级 RBAC；`/api/internal/**` 当前已有 Bearer token + HMAC 签名 + nonce 防重放。
+- `docs/project-management/route-to-api-matrix.md` 已冻结当前前端路由、后端 API 和后台 RBAC 权限关系；新增或删除接口必须同步更新。
 
-在与 Controller 层重新对齐前，不要把该草案用于客户端生成或外部联调。
+在生成客户端或对外联调前，仍需要按 BE-C01/BE-C02 继续补齐认证头、错误码和已实现接口的响应结构细节。

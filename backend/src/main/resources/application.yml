@@ -29,3 +29,14 @@ mybatis:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+app:
+  internal-auth:
+    token: ${INTERNAL_AUTH_TOKEN:}
+    signature-secret: ${INTERNAL_SIGNATURE_SECRET:}
+    timestamp-skew-seconds: ${INTERNAL_SIGNATURE_TIMESTAMP_SKEW_SECONDS:300}
+  default-admin:
+    check-on-startup: ${DEFAULT_ADMIN_CHECK_ON_STARTUP:true}
+    enabled: ${DEFAULT_ADMIN_ENABLED:true}
+    username: ${DEFAULT_ADMIN_USERNAME:admin}
+    fixed-password-hash: ${DEFAULT_ADMIN_FIXED_PASSWORD_HASH:$2a$10$D35Kh7Hyf4XKMQHWj3P3JuZUYTvvD.EZPz6njbtwptTOnbQlp2aDm}

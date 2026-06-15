@@ -4,7 +4,7 @@
 **日期**：2026-06-12  
 **覆盖范围**：用户端前台 + 管理后台  
 **设计基调**：可信数据平台、体育视觉、证据审核工作台、多赛事复用  
-**参考风格板**：`docs/ui-style-concept.svg`
+**参考风格板**：以 `docs/ui-design/visual-system.md` 和 `docs/ui-concepts/README.md` 为准；旧 `docs/ui-style-concept.svg` 已移除。
 
 ---
 

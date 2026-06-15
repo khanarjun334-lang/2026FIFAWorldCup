@@ -244,6 +244,36 @@ class PublicationServiceTests {
     }
 
     @Test
+    void publishesDifferentFactKeysInSameBatchForSameEntity() {
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-name-same-batch-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-current-club-same-batch-100-v1",
+                "Current club candidate"
+        );
+
+        publishApprovedFact(name, "PUB-20260613-PLAYER-100");
+        publishApprovedFact(currentClub, "PUB-20260613-PLAYER-100");
+
+        PageResult<com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse> page =
+                publicSnapshotService.findCurrentPage(new PublicSnapshotQuery("PLAYER", "100", 1, 10));
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.list()).extracting(com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse::publicationBatchId)
+                .containsOnly("PUB-20260613-PLAYER-100");
+        assertThat(page.list()).extracting(snapshot -> publicSnapshotMap(snapshot).get("factKey"))
+                .containsExactlyInAnyOrder("name", "current_club");
+    }
+
+    @Test
     void publishingNewVersionReplacesOnlySameFactKey() {
         FactResponse nameV1 = createApprovedFact(
                 "100",
@@ -284,6 +314,59 @@ class PublicationServiceTests {
         assertThat(batchByFactKey).containsEntry("current_club", "PUB-20260613-CLUB-001");
         assertThat(page.list()).extracting(com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse::publicationBatchId)
                 .doesNotContain("PUB-20260613-NAME-001");
+    }
+
+    @Test
+    void rollbackBatchWithMultipleFactKeysRestoresThoseFactsOnly() {
+        FactResponse nameV1 = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-rollback-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClubV1 = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-rollback-club-100-v1",
+                "Current club candidate"
+        );
+        FactResponse nameV2 = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Andres Messi"),
+                "hash-rollback-name-100-v2",
+                "Official player full name"
+        );
+
+        publishApprovedFact(nameV1, "PUB-20260613-PLAYER-100-V1");
+        publishApprovedFact(currentClubV1, "PUB-20260613-PLAYER-100-V1");
+        publishApprovedFact(nameV2, "PUB-20260613-PLAYER-100-NAME-V2");
+
+        ApprovalResponse rollbackApproval = createApprovedApproval(
+                "ROLLBACK",
+                "publication",
+                "PUB-20260613-PLAYER-100-V1"
+        );
+        PublicationRollbackResponse rollback = publicationService.rollback(
+                "PUB-20260613-PLAYER-100-V1",
+                new PublicationRollbackRequest(rollbackApproval.id(), "Restore first entity batch"),
+                context
+        );
+
+        PageResult<com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse> page =
+                publicSnapshotService.findCurrentPage(new PublicSnapshotQuery("PLAYER", "100", 1, 10));
+        Map<Object, String> batchByFactKey = page.list().stream()
+                .collect(Collectors.toMap(
+                        snapshot -> publicSnapshotMap(snapshot).get("factKey"),
+                        com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse::publicationBatchId
+                ));
+
+        assertThat(rollback.affectedSnapshotCount()).isEqualTo(2);
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(batchByFactKey).containsEntry("name", "PUB-20260613-PLAYER-100-V1");
+        assertThat(batchByFactKey).containsEntry("current_club", "PUB-20260613-PLAYER-100-V1");
     }
 
     @Test

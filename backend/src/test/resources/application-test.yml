@@ -11,3 +11,11 @@ mybatis:
   mapper-locations: classpath*:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
+
+app:
+  internal-auth:
+    token: internal-test-token
+    signature-secret: internal-test-secret
+    timestamp-skew-seconds: 300
+  default-admin:
+    check-on-startup: false

@@ -31,4 +31,6 @@ frontend/vite.config.d.ts
 # Local runtime data
 .playwright-mcp/
 data/
+!frontend/src/data/
+!frontend/src/data/**
 tmp/

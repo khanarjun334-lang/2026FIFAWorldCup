@@ -14,6 +14,7 @@ DROP TABLE IF EXISTS admin_user_roles;
 DROP TABLE IF EXISTS admin_users;
 DROP TABLE IF EXISTS permissions;
 DROP TABLE IF EXISTS roles;
+DROP TABLE IF EXISTS competitions;
 DROP TABLE IF EXISTS dictionaries;
 
 CREATE TABLE dictionaries (
@@ -25,6 +26,20 @@ CREATE TABLE dictionaries (
   enabled BOOLEAN DEFAULT TRUE,
   created_at DATETIME NOT NULL,
   updated_at DATETIME NOT NULL
+);
+
+CREATE TABLE competitions (
+  id BIGINT PRIMARY KEY,
+  name VARCHAR(255) NOT NULL,
+  type VARCHAR(50) NOT NULL,
+  season VARCHAR(50) NOT NULL,
+  host_region VARCHAR(255),
+  status VARCHAR(50) NOT NULL,
+  stage_config VARCHAR(4000),
+  description VARCHAR(4000),
+  created_at DATETIME NOT NULL,
+  updated_at DATETIME NOT NULL,
+  deleted_at DATETIME NULL
 );
 
 CREATE TABLE roles (
@@ -206,13 +221,15 @@ CREATE TABLE publication_snapshots (
   publication_batch_id VARCHAR(100) NOT NULL,
   entity_type VARCHAR(50) NOT NULL,
   entity_id VARCHAR(100) NOT NULL,
+  fact_key VARCHAR(100) NOT NULL,
   snapshot_json VARCHAR(4000) NOT NULL,
   snapshot_hash VARCHAR(128) NOT NULL,
   source_fact_id BIGINT NULL,
   source_version INT NULL,
   is_current BOOLEAN DEFAULT FALSE,
   created_at DATETIME NOT NULL,
-  updated_at DATETIME NOT NULL
+  updated_at DATETIME NOT NULL,
+  CONSTRAINT uk_publication_snapshots_batch_entity_fact UNIQUE (publication_batch_id, entity_type, entity_id, fact_key)
 );
 
 CREATE TABLE publication_records (
@@ -266,4 +283,8 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (16, 'review:write', 'Write review tasks', 'review', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (17, 'publication:read', 'Read publications', 'publication', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (18, 'publication:publish', 'Publish facts', 'publication', 'publish', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(19, 'publication:rollback', 'Rollback publication', 'publication', 'rollback', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(19, 'publication:rollback', 'Rollback publication', 'publication', 'rollback', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(22, 'user:read', 'Read admin users', 'user', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(23, 'role:read', 'Read roles', 'role', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(24, 'permission:read', 'Read permissions', 'permission', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(25, 'dictionary:read', 'Read admin dictionaries', 'dictionary', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

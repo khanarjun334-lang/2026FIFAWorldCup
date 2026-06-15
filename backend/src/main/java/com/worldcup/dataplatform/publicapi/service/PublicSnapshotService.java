@@ -5,11 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.worldcup.dataplatform.common.error.BusinessException;
 import com.worldcup.dataplatform.common.error.ErrorCode;
 import com.worldcup.dataplatform.common.pagination.PageResult;
+import com.worldcup.dataplatform.publicapi.dto.PublicEntitySnapshotResponse;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
 import com.worldcup.dataplatform.publication.mapper.PublicationSnapshotMapper;
 import com.worldcup.dataplatform.publication.model.PublicationSnapshot;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -28,17 +32,26 @@ public class PublicSnapshotService {
         this.objectMapper = objectMapper;
     }
 
-    public PublicSnapshotResponse findCurrent(String entityType, String entityId) {
-        String normalizedEntityType = requireText(entityType, "entityType is required");
-        String normalizedEntityId = requireText(entityId, "entityId is required");
-        PublicationSnapshot snapshot = publicationSnapshotMapper.selectCurrentByEntity(
-                normalizedEntityType,
-                normalizedEntityId
-        );
-        if (snapshot == null) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "current publication snapshot not found");
+    public PublicEntitySnapshotResponse findCurrent(String entityType, String entityId) {
+        List<PublicSnapshotResponse> snapshots = findCurrentByEntity(entityType, entityId);
+        Map<String, Object> facts = new LinkedHashMap<>();
+        LocalDateTime updatedAt = null;
+        for (PublicSnapshotResponse snapshot : snapshots) {
+            if (!StringUtils.hasText(snapshot.factKey())) {
+                throw new BusinessException(ErrorCode.INTERNAL_ERROR, "public snapshot is missing factKey");
+            }
+            facts.put(snapshot.factKey(), snapshot.snapshotJson());
+            if (updatedAt == null || snapshot.updatedAt().isAfter(updatedAt)) {
+                updatedAt = snapshot.updatedAt();
+            }
         }
-        return toResponse(snapshot);
+        return new PublicEntitySnapshotResponse(
+                snapshots.getFirst().entityType(),
+                snapshots.getFirst().entityId(),
+                facts,
+                snapshots,
+                updatedAt
+        );
     }
 
     public List<PublicSnapshotResponse> findCurrentByEntity(String entityType, String entityId) {
@@ -79,7 +92,20 @@ public class PublicSnapshotService {
     }
 
     private PublicSnapshotResponse toResponse(PublicationSnapshot snapshot) {
-        return PublicSnapshotResponse.from(snapshot, fromJson(snapshot.getSnapshotJson()));
+        return PublicSnapshotResponse.from(snapshot, publicSnapshotPayload(fromJson(snapshot.getSnapshotJson())));
+    }
+
+    private Object publicSnapshotPayload(Object snapshotJson) {
+        if (!(snapshotJson instanceof Map<?, ?> snapshotMap)) {
+            return snapshotJson;
+        }
+        Map<String, Object> publicPayload = new LinkedHashMap<>();
+        snapshotMap.forEach((key, value) -> {
+            if (key instanceof String text && !"sourceFactId".equals(text)) {
+                publicPayload.put(text, value);
+            }
+        });
+        return publicPayload;
     }
 
     private Object fromJson(String json) {

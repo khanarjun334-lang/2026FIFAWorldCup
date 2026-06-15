@@ -15,5 +15,7 @@ public interface AdminUserMapper {
 
     List<AdminUser> selectAll();
 
+    int disableByUsername(@Param("username") String username, @Param("updatedAt") LocalDateTime updatedAt);
+
     int updateLastLoginAt(@Param("id") Long id, @Param("lastLoginAt") LocalDateTime lastLoginAt);
 }

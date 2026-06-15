@@ -8,6 +8,7 @@
         <result property="publicationBatchId" column="publication_batch_id"/>
         <result property="entityType" column="entity_type"/>
         <result property="entityId" column="entity_id"/>
+        <result property="factKey" column="fact_key"/>
         <result property="snapshotJson" column="snapshot_json"/>
         <result property="snapshotHash" column="snapshot_hash"/>
         <result property="sourceFactId" column="source_fact_id"/>
@@ -22,6 +23,7 @@
         publication_batch_id,
         entity_type,
         entity_id,
+        fact_key,
         snapshot_json,
         snapshot_hash,
         source_fact_id,
@@ -40,6 +42,7 @@
             <if test="query.keyword != null and query.keyword != ''">
                 AND (
                     entity_id LIKE CONCAT('%', #{query.keyword}, '%')
+                    OR fact_key LIKE CONCAT('%', #{query.keyword}, '%')
                     OR publication_batch_id LIKE CONCAT('%', #{query.keyword}, '%')
                 )
             </if>
@@ -52,6 +55,7 @@
             publication_batch_id,
             entity_type,
             entity_id,
+            fact_key,
             snapshot_json,
             snapshot_hash,
             source_fact_id,
@@ -64,6 +68,7 @@
             #{publicationBatchId},
             #{entityType},
             #{entityId},
+            #{factKey},
             #{snapshotJson},
             #{snapshotHash},
             #{sourceFactId},
@@ -80,6 +85,16 @@
             updated_at = #{updatedAt}
         WHERE entity_type = #{entityType}
           AND entity_id = #{entityId}
+          AND is_current = TRUE
+    </update>
+
+    <update id="clearCurrentByEntityAndFactKey">
+        UPDATE publication_snapshots
+        SET is_current = FALSE,
+            updated_at = #{updatedAt}
+        WHERE entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND fact_key = #{factKey}
           AND is_current = TRUE
     </update>
 
@@ -105,13 +120,14 @@
         WHERE id = #{id}
     </select>
 
-    <select id="selectByBatchAndEntity" resultMap="PublicationSnapshotResultMap">
+    <select id="selectByBatchAndEntityAndFactKey" resultMap="PublicationSnapshotResultMap">
         SELECT
         <include refid="PublicationSnapshotColumns"/>
         FROM publication_snapshots
         WHERE publication_batch_id = #{publicationBatchId}
           AND entity_type = #{entityType}
           AND entity_id = #{entityId}
+          AND fact_key = #{factKey}
     </select>
 
     <select id="selectCurrentByEntity" resultMap="PublicationSnapshotResultMap">
@@ -133,6 +149,15 @@
           AND entity_id = #{entityId}
           AND is_current = TRUE
         ORDER BY updated_at DESC, id DESC
+    </select>
+
+    <select id="selectCurrentListByEntityType" resultMap="PublicationSnapshotResultMap">
+        SELECT
+        <include refid="PublicationSnapshotColumns"/>
+        FROM publication_snapshots
+        WHERE entity_type = #{entityType}
+          AND is_current = TRUE
+        ORDER BY entity_id ASC, updated_at DESC, id DESC
     </select>
 
     <select id="selectByBatch" resultMap="PublicationSnapshotResultMap">

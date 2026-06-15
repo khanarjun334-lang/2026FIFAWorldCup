@@ -10,11 +10,12 @@
 | v1.0 开发准入 | `superpowers/specs/2026-06-12-sports-database-platform-development-readiness.md` | 范围冻结、v1.0 / v1.1 边界。 |
 | 技术架构 | `superpowers/specs/2026-06-11-sports-database-platform-tech-architecture.md` | 高层技术架构。 |
 | 后端执行计划 | `superpowers/plans/` | 按后端服务域拆分的执行计划。 |
-| 项目管理 | `project-management/README.md` | 当前交付监工、架构冻结和前后端执行计划。 |
+| 项目管理 | `project-management/README.md` | 当前上线总排期、交付监工、架构冻结和前后端执行计划。 |
+| 路由/API 矩阵 | `project-management/route-to-api-matrix.md` | v1.0 前端路由、后端 API、OpenAPI 和后台 RBAC 权限冻结关系。 |
 | UI 交付 | `ui-design/README.md` | 正式 UI 设计交付和落地说明。 |
 | UI 资产 | `ui-concepts/README.md` | 推荐概念图和历史参考图说明。 |
-| API 草案 | `openapi/openapi-v1.yaml` | 当前仅作草案；需要与已实现 Controller 重新对齐。 |
-| 最新审计 | `project-audit-2026-06-13.md` | 当前文档管理和代码审查结论。 |
+| API 草案 | `openapi/openapi-v1.yaml` | 当前草案已收敛到已实现 Controller 子集，后续接口实现后再扩展。 |
+| 最新审计 | `project-audit-2026-06-16.md` | 当前文档管理和代码审查结论。 |
 
 ## 维护规则
 
@@ -28,5 +29,6 @@
 
 - 根 README 的本地 Java 21、Maven、Node.js、npm 命令入口已更新。
 - UI 设计文档是 UTF-8 中文 Markdown，按 UTF-8 读取时内容正常。
-- OpenAPI 与当前后端实现存在漂移，不能作为唯一接口契约或直接用于客户端生成。
+- OpenAPI 已由后端合约测试约束为当前已实现 Controller 子集；用于客户端生成前仍需补齐认证、错误码和权限矩阵。
+- Route-to-API 矩阵已冻结当前前端路由、后端 API、RBAC 权限和联调缺口；新增页面或接口时必须同步更新。
 - 前端实现仍是路由壳；UI 交付文档领先于当前运行中的前端页面。

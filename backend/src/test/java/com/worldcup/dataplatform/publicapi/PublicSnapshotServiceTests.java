@@ -16,6 +16,7 @@ import com.worldcup.dataplatform.fact.dto.FactMutationContext;
 import com.worldcup.dataplatform.fact.dto.FactResponse;
 import com.worldcup.dataplatform.fact.dto.FactStateUpdateRequest;
 import com.worldcup.dataplatform.fact.service.FactService;
+import com.worldcup.dataplatform.publicapi.dto.PublicEntitySnapshotResponse;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
 import com.worldcup.dataplatform.publicapi.service.PublicSnapshotService;
@@ -57,19 +58,33 @@ class PublicSnapshotServiceTests {
     );
 
     @Test
-    void findsCurrentSnapshotByEntity() {
-        FactResponse fact = createApprovedFact("100");
-        publish(fact, "PUB-20260613-001");
+    void findsCurrentEntitySnapshotByEntity() {
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-public-snapshot-detail-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-public-snapshot-detail-club-100-v1",
+                "Current club candidate"
+        );
+        publish(name, "PUB-20260613-NAME-001");
+        publish(currentClub, "PUB-20260613-CLUB-001");
 
-        PublicSnapshotResponse snapshot = publicSnapshotService.findCurrent("PLAYER", "100");
+        PublicEntitySnapshotResponse snapshot = publicSnapshotService.findCurrent("PLAYER", "100");
 
         assertThat(snapshot.entityType()).isEqualTo("PLAYER");
         assertThat(snapshot.entityId()).isEqualTo("100");
-        assertThat(snapshot.publicationBatchId()).isEqualTo("PUB-20260613-001");
-        assertThat(snapshot.snapshotHash()).hasSize(64);
-        assertThat(snapshot.sourceVersion()).isEqualTo(1);
-        assertThat(snapshotMap(snapshot)).containsEntry("publishState", "PUBLISHED");
-        assertThat(snapshotMap(snapshot)).containsEntry("factKey", "current_club");
+        assertThat(snapshot.updatedAt()).isNotNull();
+        assertThat(snapshot.snapshots()).hasSize(2);
+        assertThat(snapshot.facts()).containsOnlyKeys("name", "current_club");
+        assertThat(entityFact(snapshot, "name")).containsEntry("factKey", "name");
+        assertThat(entityFact(snapshot, "current_club")).containsEntry("factKey", "current_club");
     }
 
     @Test
@@ -225,5 +240,10 @@ class PublicSnapshotServiceTests {
     @SuppressWarnings("unchecked")
     private Map<String, Object> snapshotMap(PublicSnapshotResponse snapshot) {
         return (Map<String, Object>) snapshot.snapshotJson();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> entityFact(PublicEntitySnapshotResponse snapshot, String factKey) {
+        return (Map<String, Object>) snapshot.facts().get(factKey);
     }
 }

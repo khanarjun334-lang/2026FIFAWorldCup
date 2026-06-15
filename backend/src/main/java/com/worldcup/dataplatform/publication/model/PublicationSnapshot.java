@@ -8,6 +8,7 @@ public class PublicationSnapshot {
     private String publicationBatchId;
     private String entityType;
     private String entityId;
+    private String factKey;
     private String snapshotJson;
     private String snapshotHash;
     private Long sourceFactId;
@@ -46,6 +47,14 @@ public class PublicationSnapshot {
 
     public void setEntityId(String entityId) {
         this.entityId = entityId;
+    }
+
+    public String getFactKey() {
+        return factKey;
+    }
+
+    public void setFactKey(String factKey) {
+        this.factKey = factKey;
     }
 
     public String getSnapshotJson() {

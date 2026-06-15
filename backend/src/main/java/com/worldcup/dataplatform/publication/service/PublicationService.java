@@ -101,12 +101,16 @@ public class PublicationService {
                 TARGET_TYPE_FACT,
                 String.valueOf(factId)
         );
-        if (publicationSnapshotMapper.selectByBatchAndEntity(
+        if (publicationSnapshotMapper.selectByBatchAndEntityAndFactKey(
                 publicationBatchId,
                 fact.entityType(),
-                fact.entityId()
+                fact.entityId(),
+                fact.factKey()
         ) != null) {
-            throw new BusinessException(ErrorCode.CONFLICT, "publication snapshot already exists for batch and entity");
+            throw new BusinessException(
+                    ErrorCode.CONFLICT,
+                    "publication snapshot already exists for batch, entity and factKey"
+            );
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -118,6 +122,7 @@ public class PublicationService {
         snapshot.setPublicationBatchId(publicationBatchId);
         snapshot.setEntityType(fact.entityType());
         snapshot.setEntityId(fact.entityId());
+        snapshot.setFactKey(fact.factKey());
         snapshot.setSnapshotJson(snapshotJson);
         snapshot.setSnapshotHash(sha256Hex(snapshotJson));
         snapshot.setSourceFactId(fact.id());
@@ -192,7 +197,7 @@ public class PublicationService {
             clearCurrentByEntityAndFactKey(
                     snapshot.getEntityType(),
                     snapshot.getEntityId(),
-                    snapshotFactKey(snapshot),
+                    snapshot.getFactKey(),
                     now
             );
             publicationSnapshotMapper.setCurrent(snapshot.getId(), now);
@@ -311,20 +316,7 @@ public class PublicationService {
             String factKey,
             LocalDateTime updatedAt
     ) {
-        publicationSnapshotMapper.selectCurrentListByEntity(entityType, entityId).stream()
-                .filter(snapshot -> factKey.equals(snapshotFactKey(snapshot)))
-                .forEach(snapshot -> publicationSnapshotMapper.clearCurrentById(snapshot.getId(), updatedAt));
-    }
-
-    private String snapshotFactKey(PublicationSnapshot snapshot) {
-        Object parsedSnapshot = fromJson(snapshot.getSnapshotJson());
-        if (parsedSnapshot instanceof Map<?, ?> snapshotMap) {
-            Object factKey = snapshotMap.get("factKey");
-            if (factKey instanceof String text && StringUtils.hasText(text)) {
-                return text;
-            }
-        }
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR, "publication snapshot is missing factKey");
+        publicationSnapshotMapper.clearCurrentByEntityAndFactKey(entityType, entityId, factKey, updatedAt);
     }
 
     private void validateFactId(Long factId) {

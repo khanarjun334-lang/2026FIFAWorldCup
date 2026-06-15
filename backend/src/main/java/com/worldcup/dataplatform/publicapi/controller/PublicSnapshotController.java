@@ -2,6 +2,7 @@ package com.worldcup.dataplatform.publicapi.controller;
 
 import com.worldcup.dataplatform.common.api.ApiResponse;
 import com.worldcup.dataplatform.common.pagination.PageResult;
+import com.worldcup.dataplatform.publicapi.dto.PublicEntitySnapshotResponse;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotQuery;
 import com.worldcup.dataplatform.publicapi.dto.PublicSnapshotResponse;
 import com.worldcup.dataplatform.publicapi.service.PublicSnapshotService;
@@ -44,7 +45,7 @@ public class PublicSnapshotController {
     }
 
     @GetMapping("/api/public/snapshots/{entityType}/{entityId}")
-    public ApiResponse<PublicSnapshotResponse> findCurrentSnapshot(
+    public ApiResponse<PublicEntitySnapshotResponse> findCurrentSnapshot(
             @PathVariable String entityType,
             @PathVariable String entityId
     ) {

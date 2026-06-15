@@ -1,17 +1,17 @@
 # 2026 FIFA World Cup Data Platform
 
-This repository contains the documentation and initial engineering scaffold for the 2026 FIFA World Cup data platform.
+This repository contains the documentation and engineering baseline for the 2026 FIFA World Cup data platform.
 
 ## Current Status
 
-As of 2026-06-13, the project has moved beyond the initial scaffold. The backend already implements core v1.0 governance modules for admin authentication, source management, sync jobs, facts, evidence, review tasks, approvals, publication snapshots, audit logs, public snapshots, and public player detail. The frontend remains a v1.0 route shell rather than a complete product UI.
+As of 2026-06-16, the project has moved beyond the initial scaffold. The backend implements core v1.0 governance modules for admin authentication, endpoint RBAC, internal sync authentication, source management, sync jobs, facts, evidence, review tasks, approvals, publication snapshots, audit logs, public snapshots, public player detail, and snapshot-backed public competition reads. The frontend remains a v1.0 route shell with a tested static UI baseline.
 
 Current project-management notes:
 
-- Backend tests pass with Java 21.
-- Frontend production build passes with Node.js 20 / npm 10.
-- `docs/openapi/openapi-v1.yaml` is a draft and is currently behind the implemented backend controllers.
-- The latest documentation and code audit record is `docs/project-audit-2026-06-13.md`.
+- Backend tests pass with Java 21: 133 tests.
+- Frontend production build and Vitest suite pass with Node.js 20 / npm 10: 66 tests.
+- `docs/openapi/openapi-v1.yaml` is constrained by `OpenApiContractTests` to the currently implemented Controller subset.
+- The latest documentation and code audit record is `docs/project-audit-2026-06-16.md`.
 
 ## Structure
 
@@ -19,7 +19,7 @@ Current project-management notes:
 - `frontend/` - React + Vite frontend skeleton.
 - `docs/README.md` - documentation index, source-of-truth map, and maintenance rules.
 - `docs/openapi/` - OpenAPI draft generated from the API contract documents.
-- `docs/project-audit-2026-06-13.md` - current project administration and code-review audit.
+- `docs/project-audit-2026-06-16.md` - current project administration and code-review audit.
 - `docs/superpowers/specs/` - product, architecture, API, DDL, UI, and readiness specs.
 - `docs/ui-design/` - formal UI handoff documents.
 - `docs/ui-concepts/` - UI image assets and historical visual references.
@@ -44,8 +44,11 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
 ```powershell
 mvn -f backend/pom.xml test
+$env:SPRING_PROFILES_ACTIVE='local'
 mvn -f backend/pom.xml spring-boot:run
 ```
+
+For real local service execution, configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, and enable Flyway only when the target MySQL schema should be migrated. Use the `local` profile for the seeded development admin; staging and production must rotate or disable the fixed default admin before startup.
 
 Health endpoint:
 
@@ -65,11 +68,12 @@ Production build check:
 
 ```powershell
 npm run build
+npm run test:run
 ```
 
 ## Documentation Maintenance
 
-Use `docs/README.md` as the documentation entry point. When implementation changes public or admin API behavior, update the matching source-of-truth document in the same change set. The OpenAPI draft should be regenerated or manually reconciled before it is used for client generation or external handoff.
+Use `docs/README.md` as the documentation entry point. When implementation changes public or admin API behavior, update the matching source-of-truth document in the same change set. The OpenAPI draft and `docs/project-management/route-to-api-matrix.md` must stay aligned before client generation or external handoff.
 
 ## Scope Rule
 

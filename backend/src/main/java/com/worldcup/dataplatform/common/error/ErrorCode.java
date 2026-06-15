@@ -6,6 +6,7 @@ public enum ErrorCode {
     FORBIDDEN("FORBIDDEN", "forbidden"),
     NOT_FOUND("NOT_FOUND", "not found"),
     CONFLICT("CONFLICT", "conflict"),
+    SIGNATURE_INVALID("SIGNATURE_INVALID", "signature invalid"),
     INTERNAL_ERROR("INTERNAL_ERROR", "internal error");
 
     private final String code;

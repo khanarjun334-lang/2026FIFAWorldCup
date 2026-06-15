@@ -56,16 +56,36 @@ class PublicSnapshotControllerTests {
 
     @Test
     void publicSnapshotDetailDoesNotRequireBearerToken() throws Exception {
-        FactResponse fact = createApprovedFact("100");
-        publish(fact, "PUB-20260613-001");
+        FactResponse name = createApprovedFact(
+                "100",
+                "name",
+                Map.of("value", "Lionel Messi"),
+                "hash-public-controller-detail-name-100-v1",
+                "Official player name"
+        );
+        FactResponse currentClub = createApprovedFact(
+                "100",
+                "current_club",
+                Map.of("value", "Inter Miami", "confidence", 0.95),
+                "hash-public-controller-detail-club-100-v1",
+                "Current club candidate"
+        );
+        publish(name, "PUB-20260613-NAME-001");
+        publish(currentClub, "PUB-20260613-CLUB-001");
 
         mockMvc.perform(get("/api/public/snapshots/{entityType}/{entityId}", "PLAYER", "100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.entityType").value("PLAYER"))
                 .andExpect(jsonPath("$.data.entityId").value("100"))
-                .andExpect(jsonPath("$.data.publicationBatchId").value("PUB-20260613-001"))
-                .andExpect(jsonPath("$.data.snapshotJson.publishState").value("PUBLISHED"))
-                .andExpect(jsonPath("$.data.sourceFactId").doesNotExist());
+                .andExpect(jsonPath("$.data.facts.name.factKey").value("name"))
+                .andExpect(jsonPath("$.data.facts.name.valueJson.value").value("Lionel Messi"))
+                .andExpect(jsonPath("$.data.facts.name.sourceFactId").doesNotExist())
+                .andExpect(jsonPath("$.data.facts.current_club.factKey").value("current_club"))
+                .andExpect(jsonPath("$.data.facts.current_club.valueJson.value").value("Inter Miami"))
+                .andExpect(jsonPath("$.data.facts.current_club.sourceFactId").doesNotExist())
+                .andExpect(jsonPath("$.data.snapshots.length()").value(2))
+                .andExpect(jsonPath("$.data.snapshots[*].snapshotJson.sourceFactId").doesNotExist())
+                .andExpect(jsonPath("$.data.snapshots[*].sourceFactId").doesNotExist());
     }
 
     @Test
@@ -107,6 +127,7 @@ class PublicSnapshotControllerTests {
                 .andExpect(jsonPath("$.data.length()").value(2))
                 .andExpect(jsonPath("$.data[*].snapshotJson.factKey")
                         .value(containsInAnyOrder("name", "current_club")))
+                .andExpect(jsonPath("$.data[*].snapshotJson.sourceFactId").doesNotExist())
                 .andExpect(jsonPath("$.data[*].sourceFactId").doesNotExist());
     }
 
