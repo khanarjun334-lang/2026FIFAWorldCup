@@ -50,5 +50,5 @@
 - OpenAPI 草案已收敛到当前已实现 Controller，并由 `OpenApiContractTests` 防止文档声明未实现路径。
 - Route-to-API 冻结矩阵已记录当前前端路由、后端 API、RBAC 权限和未实现缺口。
 - 公开赛事 API 已改为从当前发布快照聚合读取，不再直读 `competitions` 表作为公开态。
-- Flyway/MySQL 8 迁移已有 Testcontainers 集成测试入口：`mvn -f backend\pom.xml -Pmysql-migration-test verify`；本机因 Docker 不可用尚未完成该项验证。
+- Flyway/MySQL 8 迁移已有 Testcontainers 集成测试入口：`mvn -f backend\pom.xml -Pmysql-migration-test verify`；本机 Testcontainers 受 Docker Desktop npipe 代理影响未能识别 daemon，但已用隔离 MySQL 8.0.36 + Flyway 10 容器手动验证 V1 -> V13 迁移通过。
 - 前端仍是路由壳，下一阶段重点是真实 API 联调和页面落地。

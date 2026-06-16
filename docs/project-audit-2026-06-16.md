@@ -6,7 +6,7 @@
 
 本轮未发现需要阻断提交的代码问题。上一轮关注的公开赛事数据源问题已修复：`PublicCompetitionService` 现在从 `publication_snapshots` 的当前发布快照按 `factKey` 聚合读取，不再直接把 `competitions.status = ACTIVE` 当作公开发布态。
 
-可以提交的范围包括：后端安全与发布快照改造、公开赛事 API、OpenAPI/route-to-api 文档、默认管理员策略文档、前端路由壳和测试基线。唯一未完成的验证是 MySQL 8 Flyway Testcontainers 迁移验证，本机 Docker 环境不可用导致命令失败；静态核对显示 V13 删除的旧唯一键名与 V1 baseline 一致。
+可以提交的范围包括：后端安全与发布快照改造、公开赛事 API、OpenAPI/route-to-api 文档、默认管理员策略文档、前端路由壳和测试基线。MySQL 8 全量迁移已通过隔离 Docker 手动验证：新建本项目专用 MySQL 8.0.36 容器和一次性 Flyway 10 容器，成功执行 V1 -> V13。`mysql-migration-test` 的 Testcontainers 入口在本机仍受 Docker Desktop npipe 代理影响，未能自动识别 Docker daemon。
 
 ## 验证记录
 
@@ -18,7 +18,8 @@
 | 前端构建 | `npm run build` in `frontend/` | 通过 |
 | 前端测试 | `npm run test:run` in `frontend/` | 通过，5 files / 66 tests |
 | OpenAPI 合约 | 后端测试内 `OpenApiContractTests` | 通过，文档路径为当前 Controller 映射子集 |
-| MySQL 8 迁移 | `mvn -f backend\pom.xml -Pmysql-migration-test verify` | 环境失败：Testcontainers 找不到可用 Docker |
+| MySQL 8 迁移 | 隔离 Docker：MySQL 8.0.36 + `flyway/flyway:10-alpine`，挂载 `backend/src/main/resources/db/migration` | 通过，13 migrations applied，当前版本 v13 |
+| Testcontainers 入口 | `mvn -f backend\pom.xml -Pmysql-migration-test verify` | 环境失败：Docker Desktop npipe 代理返回 400，Testcontainers 未识别 daemon |
 
 ## 审计结论
 
@@ -47,7 +48,7 @@
 - `PublicationServiceTests` 覆盖同实体多 fact、同批次多 fact、同 factKey 替换和回滚。
 - `PublicSnapshotService` 隐藏公开响应里的 `sourceFactId`，详情按 `facts` map 聚合。
 
-注意：MySQL 8 全量迁移需要在有 Docker/Testcontainers 的环境重跑。
+注意：MySQL 8 迁移脚本本身已通过独立容器验证；后续仍需修复或规避 Windows Docker Desktop npipe 代理导致的 Testcontainers 自动发现问题。
 
 ### A4 - 通过 - 前端测试基线已恢复
 
@@ -60,7 +61,7 @@
 
 ## 后续审计关注
 
-1. 在 CI 或可用 Docker 环境补跑 `mvn -f backend\pom.xml -Pmysql-migration-test verify`，确认 V1 -> V13 真实 MySQL 迁移。
+1. 在 CI 或 Linux Docker 环境补跑 `mvn -f backend\pom.xml -Pmysql-migration-test verify`，确认 Testcontainers 自动化入口可用；本机已用隔离 Docker 容器确认 V1 -> V13 真实 MySQL 迁移。
 2. 多实例部署前将 `InternalNonceStore` 切换为共享 nonce 存储。
 3. 新增 Controller 时同步更新 `docs/openapi/openapi-v1.yaml`、`docs/project-management/route-to-api-matrix.md` 和 RBAC 测试。
 4. 前端下一阶段接入真实 API 时，优先从 route-to-api 矩阵标记为 `Ready` 的页面开始。
