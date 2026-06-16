@@ -9,13 +9,13 @@ This repository uses two long-lived GitHub branches.
 | Branch | Purpose | Who pushes here |
 | --- | --- | --- |
 | `develop` | Daily integration branch for backend, frontend, architecture, documentation, and audit work. | Engineers and Codex after review or task completion. |
-| `production` | Stable branch for release-ready code and deployment baselines. | Maintainers only after `develop` is reviewed and accepted for release. |
+| `main` | Production branch for stable, release-ready code and deployment baselines. | Maintainers only after `develop` is reviewed and accepted for release. |
 
 ## Working Rules
 
 - New feature, fix, audit, and documentation work starts from `develop`.
 - Temporary task branches may be used locally, but they should not remain on GitHub after their commits are integrated into `develop`.
-- `production` is updated from `develop` only when the team decides the current state is release-ready.
+- `main` is updated from `develop` only when the team decides the current state is release-ready.
 - Do not push new work to Gitee; GitHub `origin` is the active remote.
 - Do not commit local secret files such as `github.txt`, `.env`, or generated runtime data.
 
@@ -29,5 +29,5 @@ This repository uses two long-lived GitHub branches.
 ## Current Policy
 
 - Default development target: `develop`
-- Production target: `production`
-- Deprecated branch names: `main`, `master`, `codex/*` on GitHub
+- Production target: `main`
+- Deprecated branch names: `master`, `production`, `codex/*` on GitHub
