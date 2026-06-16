@@ -15,9 +15,10 @@ Immutable release tags and commit SHAs are the canonical release identity. `main
 The pipeline must:
 
 1. validate every change merged into `develop`
-2. deploy every accepted `production` push to the cloud server at `101.43.117.17`
-3. allow rollback by redeploying a previous release tag or by restoring `production` from `main`
-4. avoid storing secrets in git
+2. publish release images for every accepted `production` push
+3. let the cloud server at `101.43.117.17` deploy the matching `production` release automatically
+4. allow rollback by redeploying a previous release tag or by restoring `production` from `main`
+5. avoid storing secrets in git
 
 ## Current Context
 
@@ -44,16 +45,18 @@ The server is now in a valid baseline state for the World Cup deployment.
 
 ## Recommended Architecture
 
-Use GitHub Actions for CI and image publishing, GitHub Container Registry for runtime artifacts, and SSH + Docker Compose on the server for deployment.
+Use GitHub Actions for CI and image publishing, GitHub Container Registry for runtime artifacts, and a server-side systemd sync timer for deployment.
 
 ### Why this design
 
-- It fits the current server state: Docker is already installed and working.
+- It fits the current server state: Docker and systemd are already available.
 - It avoids compiling on the production host.
 - It keeps production deployment deterministic by shipping immutable container images.
+- It avoids storing server SSH deployment credentials in GitHub Actions secrets.
 - It matches the current branch model cleanly:
   - `develop` runs validation only
-  - `production` triggers deployment
+  - `production` triggers image publication
+  - the server polls `production` and deploys the matching commit SHA
   - `main` acts as the operational rollback branch
   - release tags and commit SHAs act as the immutable rollback identity
 
@@ -77,7 +80,7 @@ Release promotion is a git operation, not a server-side git pull from `develop`.
 5. Push `main`
 6. Push the new release tag
 7. Push `production`
-8. GitHub Actions deploys the new `production` commit automatically
+8. GitHub Actions publishes the new `production` release images automatically
 
 ### Rollback
 
@@ -86,7 +89,7 @@ Rollback is also a git operation:
 1. Preferred rollback: redeploy the previous release tag or exact commit SHA
 2. Fast operational rollback: move `production` back to `main`
 3. Push `production`
-4. GitHub Actions redeploys that old commit automatically
+4. GitHub Actions republishes that old commit automatically
 
 This design intentionally treats `production` as the only branch the server cares about.
 
@@ -161,19 +164,15 @@ This prevents overlapping deployments when `production` receives multiple pushes
   - `production`
 - capture the resulting image digests in workflow output or deployment metadata
 
-#### Deploy to server
+#### Publish release metadata
 
-- use SSH from GitHub Actions
-- connect to `101.43.117.17`
-- login to GHCR on the server using a read-only package token
-- update immutable runtime image references in `.env` using the release commit SHA
-- run `docker compose pull`
-- run `docker compose up -d --remove-orphans`
-- verify health endpoints
+- publish backend and frontend images with immutable commit SHA tags
+- publish backend and frontend digests into the workflow summary
+- do not SSH from GitHub Actions in the first production iteration
 
 ### Deployment policy
 
-Only the `production` workflow is allowed to deploy to the server.
+Only the `production` workflow is allowed to publish production images. Only the server-side sync timer is allowed to deploy to the host.
 
 ### Runtime image selection rule
 
@@ -182,6 +181,16 @@ The server must not rely on the mutable `production` tag as the only deployment 
 - preferred long-term selector: image digest
 - acceptable first-iteration selector: commit SHA tag
 - convenience-only tag: `production`
+
+### Server sync rule
+
+The production host runs a systemd timer that polls GitHub every minute:
+
+1. read the current `production` branch HEAD SHA from the GitHub API
+2. compare it with `RELEASE_COMMIT_SHA` in `/opt/worldcup/.env`
+3. if changed, deploy `ghcr.io/<owner>/fifaworldcup-backend:<sha>`
+4. deploy `ghcr.io/<owner>/fifaworldcup-frontend:<sha>`
+5. record the newly deployed SHA back into `/opt/worldcup/.env`
 
 ## Container Layout
 
@@ -194,11 +203,16 @@ The production stack should live under `/opt/worldcup`.
   /compose
     docker-compose.yml
     nginx.conf
+  /systemd
+    worldcup-sync.service
+    worldcup-sync.timer
   /.env
   /scripts
     deploy.sh
     healthcheck.sh
     cleanup-old-city-partner.sh
+    sync-production.sh
+    install-sync-timer.sh
 ```
 
 ### Runtime services
@@ -267,20 +281,11 @@ Application rollback does not imply database rollback. Production release rules 
 
 ## Secrets Model
 
-### GitHub Secrets
+### GitHub Actions secrets
 
-Store these in the GitHub repository or environment secrets:
+No repository deployment secret is required in the first production iteration.
 
-- `GHCR_USERNAME`
-- `GHCR_TOKEN`
-- `PROD_SSH_HOST`
-- `PROD_SSH_PORT`
-- `PROD_SSH_USER`
-- `PROD_SSH_PRIVATE_KEY`
-
-Optional:
-
-- `PROD_SSH_KNOWN_HOSTS`
+GitHub Actions can publish packages to GHCR by using the built-in `GITHUB_TOKEN`.
 
 ### Server-only secrets
 
@@ -291,11 +296,12 @@ Store these in `/opt/worldcup/.env` on the server and never in git:
 - MinIO root credentials
 - RabbitMQ credentials
 - backend internal auth secrets
-- GHCR pull credentials if server-side login is persistent
+- GHCR pull credentials
+- GitHub API token for reading the current `production` branch SHA
 
 ### Security note
 
-Do not upload the local operator key `C:\Users\Penryn\.ssh\JinQ60.pem` to the repository. For GitHub Actions, create or reuse a dedicated deploy key entry on the server rather than copying an operator workstation key without review.
+Do not upload the local operator key `C:\Users\Penryn\.ssh\JinQ60.pem` to the repository. The implemented flow keeps both the GitHub API token and the GHCR pull token only on the server.
 
 ## Server Cleanup Plan
 
@@ -356,7 +362,7 @@ Rollback is release-driven, not manual server surgery.
 3. preferred rollback is redeploying the previous release tag or exact commit SHA
 4. fast branch fallback is moving `production` back to `main`
 5. push `production`
-6. the production workflow redeploys that old version automatically
+6. the server-side sync timer notices the old SHA and redeploys it automatically
 
 This keeps rollback auditable and avoids ad hoc commands on the server.
 
@@ -373,6 +379,10 @@ Repository changes expected from implementation:
 - `deploy/scripts/deploy.sh`
 - `deploy/scripts/healthcheck.sh`
 - `deploy/scripts/cleanup-old-city-partner.sh`
+- `deploy/scripts/sync-production.sh`
+- `deploy/scripts/install-sync-timer.sh`
+- `deploy/systemd/worldcup-sync.service`
+- `deploy/systemd/worldcup-sync.timer`
 - `scripts/release-to-production.ps1`
 - `scripts/rollback-production-to-main.ps1`
 - `docs/operations/production-release-runbook.md`
@@ -393,7 +403,8 @@ These can be added later, but they are not required to get a reliable first prod
 The CI/CD work is complete when:
 
 1. a push to `develop` runs backend and frontend verification automatically
-2. a push to `production` builds images and deploys the stack to `101.43.117.17`
+2. a push to `production` builds images and publishes immutable release artifacts
 3. the production host serves the frontend and backend successfully
-4. the old city-partner stack is removed and enough disk space is recovered
-5. a rollback from a previous release tag or from `main` to `production` successfully redeploys the previous release
+4. the server-side sync timer notices a new `production` SHA and deploys it automatically
+5. the old city-partner stack is removed and enough disk space is recovered
+6. a rollback from a previous release tag or from `main` to `production` successfully redeploys the previous release
