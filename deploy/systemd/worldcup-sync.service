@@ -1,0 +1,12 @@
+[Unit]
+Description=Sync 2026 FIFA World Cup production deployment
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/worldcup/scripts/sync-production.sh
+WorkingDirectory=/opt/worldcup
+User=root
+Group=root

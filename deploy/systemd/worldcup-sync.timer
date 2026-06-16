@@ -1,0 +1,12 @@
+[Unit]
+Description=Poll GitHub production branch for World Cup releases
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+RandomizedDelaySec=15s
+Persistent=true
+Unit=worldcup-sync.service
+
+[Install]
+WantedBy=timers.target
