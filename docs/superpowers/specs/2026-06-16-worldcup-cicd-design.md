@@ -8,13 +8,15 @@ Build a production-ready CI/CD path for the 2026 FIFA World Cup project using th
 
 - `develop`: integration and verification branch
 - `production`: current live branch
-- `main`: previous live backup branch for rollback
+- `main`: operational rollback branch for fast branch-level fallback
+
+Immutable release tags and commit SHAs are the canonical release identity. `main` is an operational rollback aid, not the only release record.
 
 The pipeline must:
 
 1. validate every change merged into `develop`
 2. deploy every accepted `production` push to the cloud server at `101.43.117.17`
-3. allow rollback by restoring `production` from `main`
+3. allow rollback by redeploying a previous release tag or by restoring `production` from `main`
 4. avoid storing secrets in git
 
 ## Current Context
@@ -35,12 +37,10 @@ Read-only verification against `101.43.117.17` confirmed:
 - Docker: 29.4.2
 - Docker Compose: v5.1.3
 - SSH access works through the existing local private key `C:\Users\Penryn\.ssh\JinQ60.pem`
-- Root disk is full: `/` is `40G` used `100%`
-- Old `city-partner` containers are still running and consuming most Docker space
-- `/var/lib/docker` is about `18G`
-- `/home/ubuntu/redeploy-backups` is about `4.7G`
+- Initial inspection found the abandoned `city-partner` stack filling the host and blocking new deployment work
+- Cleanup has been completed: Docker runtime is empty and root disk is now `18%` used with about `31G` free
 
-This means deployment work must start with cleanup of the abandoned city-partner stack. Without that, new image pulls and container builds are unreliable.
+The server is now in a valid baseline state for the World Cup deployment.
 
 ## Recommended Architecture
 
@@ -54,7 +54,8 @@ Use GitHub Actions for CI and image publishing, GitHub Container Registry for ru
 - It matches the current branch model cleanly:
   - `develop` runs validation only
   - `production` triggers deployment
-  - `main` acts as the rollback source
+  - `main` acts as the operational rollback branch
+  - release tags and commit SHAs act as the immutable rollback identity
 
 ## Branch And Release Model
 
@@ -71,20 +72,29 @@ Release promotion is a git operation, not a server-side git pull from `develop`.
 
 1. Verify `develop`
 2. Move `main` to the current `production` commit
-3. Move `production` to the approved `develop` commit
-4. Push `main`
-5. Push `production`
-6. GitHub Actions deploys the new `production` commit automatically
+3. Create an immutable release tag on the approved release commit
+4. Move `production` to the approved `develop` commit
+5. Push `main`
+6. Push the new release tag
+7. Push `production`
+8. GitHub Actions deploys the new `production` commit automatically
 
 ### Rollback
 
 Rollback is also a git operation:
 
-1. Move `production` back to `main`
-2. Push `production`
-3. GitHub Actions redeploys that old commit automatically
+1. Preferred rollback: redeploy the previous release tag or exact commit SHA
+2. Fast operational rollback: move `production` back to `main`
+3. Push `production`
+4. GitHub Actions redeploys that old commit automatically
 
 This design intentionally treats `production` as the only branch the server cares about.
+
+### Branch protection requirement
+
+If branch-level rollback is kept as an operational option, repository policy must explicitly allow release maintainers to run `git push --force-with-lease` against `production` or provide an equivalent administrator override.
+
+If the team later forbids all history rewrites on `production`, rollback must use release tags or a manual redeploy workflow instead of branch overwrite.
 
 ## CI Workflow
 
@@ -126,6 +136,18 @@ Add `.github/workflows/production-deploy.yml`.
 - push to `production`
 - optional manual `workflow_dispatch`
 
+### Concurrency
+
+The production deployment workflow must serialize releases:
+
+```yaml
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+```
+
+This prevents overlapping deployments when `production` receives multiple pushes close together.
+
 ### Jobs
 
 #### Build and publish images
@@ -137,13 +159,14 @@ Add `.github/workflows/production-deploy.yml`.
 - push both images tagged with:
   - commit SHA
   - `production`
+- capture the resulting image digests in workflow output or deployment metadata
 
 #### Deploy to server
 
 - use SSH from GitHub Actions
 - connect to `101.43.117.17`
 - login to GHCR on the server using a read-only package token
-- update image tag in the runtime `.env`
+- update immutable runtime image references in `.env` using the release commit SHA
 - run `docker compose pull`
 - run `docker compose up -d --remove-orphans`
 - verify health endpoints
@@ -151,6 +174,14 @@ Add `.github/workflows/production-deploy.yml`.
 ### Deployment policy
 
 Only the `production` workflow is allowed to deploy to the server.
+
+### Runtime image selection rule
+
+The server must not rely on the mutable `production` tag as the only deployment selector.
+
+- preferred long-term selector: image digest
+- acceptable first-iteration selector: commit SHA tag
+- convenience-only tag: `production`
 
 ## Container Layout
 
@@ -212,6 +243,28 @@ Frontend container is a static build served by Nginx.
 
 Because frontend code already calls relative `/api/*`, no frontend runtime API URL injection is required for the first production version.
 
+## Database Release Rules
+
+Application rollback does not imply database rollback. Production release rules must treat Flyway changes as compatibility-sensitive.
+
+### Migration compatibility policy
+
+- Production Flyway migrations must remain backward compatible with the immediately previous production application version.
+- Destructive schema changes such as dropping columns, renaming columns, incompatible type changes, or deleting tables must use staged rollout rather than a single-step migration.
+- During the release window, both the current production application and the previous production application must be able to start against the migrated schema.
+
+### Backup rule
+
+- If a release includes Flyway or schema-impacting changes, back up the production database before deploying the new `production` commit.
+- If no verified backup or snapshot exists, the production deployment must stop.
+
+### Recommended schema rollout shape
+
+1. deploy additive schema changes first
+2. deploy application code that can handle both old and new schema
+3. verify production behavior
+4. remove obsolete schema only in a later release
+
 ## Secrets Model
 
 ### GitHub Secrets
@@ -246,7 +299,7 @@ Do not upload the local operator key `C:\Users\Penryn\.ssh\JinQ60.pem` to the re
 
 ## Server Cleanup Plan
 
-The server is currently full and still contains the abandoned city-partner workload. Cleanup is part of this project.
+The abandoned city-partner workload has already been removed from the host. This section records the cleanup boundary that was applied.
 
 ### Remove abandoned application workload
 
@@ -296,12 +349,14 @@ Recommended checks:
 
 ## Rollback Behavior
 
-Rollback is branch-driven, not manual server surgery.
+Rollback is release-driven, not manual server surgery.
 
-1. `main` always points to the previous production baseline
-2. to roll back, move `production` to `main`
-3. push `production`
-4. production workflow rebuilds or republishes the old commit and redeploys it
+1. every production release has an immutable release tag and a release commit SHA
+2. `main` points to the previous production baseline for fast branch-level rollback
+3. preferred rollback is redeploying the previous release tag or exact commit SHA
+4. fast branch fallback is moving `production` back to `main`
+5. push `production`
+6. the production workflow redeploys that old version automatically
 
 This keeps rollback auditable and avoids ad hoc commands on the server.
 
@@ -341,4 +396,4 @@ The CI/CD work is complete when:
 2. a push to `production` builds images and deploys the stack to `101.43.117.17`
 3. the production host serves the frontend and backend successfully
 4. the old city-partner stack is removed and enough disk space is recovered
-5. a rollback from `main` to `production` successfully redeploys the previous release
+5. a rollback from a previous release tag or from `main` to `production` successfully redeploys the previous release
