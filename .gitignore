@@ -9,6 +9,7 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+github.txt
 
 # Java / Maven
 target/
