@@ -1,5 +1,6 @@
 package com.worldcup.dataplatform.sync;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -68,12 +69,27 @@ class SyncJobControllerTests {
                 110L, "admin", "Admin User", encoder.encode("correct-password"), true, now, now
         );
         jdbcTemplate.update(
+                """
+                INSERT INTO admin_users (id, username, display_name, password_hash, enabled, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                111L, "sync-reader", "Sync Reader", encoder.encode("correct-password"), true, now, now
+        );
+        jdbcTemplate.update(
                 "INSERT INTO admin_user_roles (id, user_id, role_id, created_at) VALUES (?, ?, ?, ?)",
                 211L, 110L, 1L, now
         );
         jdbcTemplate.update(
+                "INSERT INTO admin_user_roles (id, user_id, role_id, created_at) VALUES (?, ?, ?, ?)",
+                212L, 111L, 2L, now
+        );
+        jdbcTemplate.update(
                 "INSERT INTO role_permissions (id, role_id, permission_id, created_at) VALUES (?, ?, ?, ?)",
                 311L, 1L, 5L, now
+        );
+        jdbcTemplate.update(
+                "INSERT INTO role_permissions (id, role_id, permission_id, created_at) VALUES (?, ?, ?, ?)",
+                312L, 2L, 5L, now
         );
     }
 
@@ -257,7 +273,7 @@ class SyncJobControllerTests {
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
-        String token = loginAndExtractToken();
+        String token = loginAndExtractToken("admin");
 
         mockMvc.perform(get("/api/admin/sync-jobs")
                         .header("Authorization", "Bearer " + token)
@@ -272,6 +288,112 @@ class SyncJobControllerTests {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("PENDING"));
+    }
+
+    @Test
+    void adminSyncWriteEndpointsRequireSyncWritePermission() throws Exception {
+        long retrySourceJobId = runFailedJob("idem-controller-admin-write-source", "SYNC-20260616-ADMIN-WRITE-SOURCE");
+        String retryBody = objectMapper.writeValueAsString(Map.of(
+                "jobBatchId", "SYNC-20260616-ADMIN-WRITE-RETRY",
+                "reason", "operator retry"
+        ));
+
+        mockMvc.perform(post("/api/admin/sync-jobs/{jobId}/retry", retrySourceJobId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(retryBody))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        String readerToken = loginAndExtractToken("sync-reader");
+        mockMvc.perform(post("/api/admin/sync-jobs/{jobId}/retry", retrySourceJobId)
+                        .header("Authorization", "Bearer " + readerToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(retryBody))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    void adminSyncWriteEndpointsRetryAndReplayJobsWithoutInternalSignature() throws Exception {
+        String token = loginAndExtractToken("admin");
+        long retrySourceJobId = runFailedJob("idem-controller-admin-retry-source", "SYNC-20260616-ADMIN-RETRY-SOURCE");
+        String retryBody = objectMapper.writeValueAsString(Map.of(
+                "jobBatchId", "SYNC-20260616-ADMIN-RETRY",
+                "reason", "operator confirmed source recovered"
+        ));
+
+        mockMvc.perform(post("/api/admin/sync-jobs/{jobId}/retry", retrySourceJobId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(retryBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.retryCount").value(2));
+
+        long retryAuditCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM audit_logs WHERE actor = 'admin' AND action = 'sync:retry'",
+                Long.class
+        );
+        assertThat(retryAuditCount).isEqualTo(1L);
+
+        long deadLetterSourceJobId = runDeadLetterJob("idem-controller-admin-dead-source", "SYNC-20260616-ADMIN-DEAD-SOURCE");
+        String replayBody = objectMapper.writeValueAsString(Map.of(
+                "replayFromBatchId", "SYNC-20260616-ADMIN-DEAD-SOURCE",
+                "jobBatchId", "SYNC-20260616-ADMIN-REPLAY",
+                "reason", "operator fixed source payload"
+        ));
+
+        mockMvc.perform(post("/api/admin/sync-jobs/{jobId}/dead-letter/replay", deadLetterSourceJobId)
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(replayBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.replayFromBatchId").value("SYNC-20260616-ADMIN-DEAD-SOURCE"));
+
+        long replayAuditCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM audit_logs WHERE actor = 'admin' AND action = 'sync:dead-letter-replay'",
+                Long.class
+        );
+        assertThat(replayAuditCount).isEqualTo(1L);
+    }
+
+    private long runFailedJob(String idempotencyKey, String jobBatchId) throws Exception {
+        long jobId = runJob(idempotencyKey, jobBatchId);
+        String path = "/api/internal/sync-jobs/" + jobId + "/report";
+        String body = objectMapper.writeValueAsString(Map.of(
+                "status", "FAILED",
+                "failureType", "SOURCE_TIMEOUT",
+                "errorMessage", "temporary timeout",
+                "retryCount", 1,
+                "retryable", true
+        ));
+        mockMvc.perform(signedInternalPost(path, body)
+                        .header("X-Actor", "collector")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("FAILED"));
+        return jobId;
+    }
+
+    private long runDeadLetterJob(String idempotencyKey, String jobBatchId) throws Exception {
+        long jobId = runJob(idempotencyKey, jobBatchId);
+        String path = "/api/internal/sync-jobs/" + jobId + "/report";
+        String body = objectMapper.writeValueAsString(Map.of(
+                "status", "FAILED",
+                "failureType", "SOURCE_INVALID",
+                "errorMessage", "source returned invalid payload",
+                "retryCount", 3,
+                "retryable", false
+        ));
+        mockMvc.perform(signedInternalPost(path, body)
+                        .header("X-Actor", "collector")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DEAD_LETTER"));
+        return jobId;
     }
 
     private long runJob(String idempotencyKey, String jobBatchId) throws Exception {
@@ -334,11 +456,11 @@ class SyncJobControllerTests {
         return HexFormat.of().formatHex(mac.doFinal(value.getBytes(StandardCharsets.UTF_8)));
     }
 
-    private String loginAndExtractToken() throws Exception {
+    private String loginAndExtractToken(String username) throws Exception {
         String body = mockMvc.perform(post("/api/admin/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "username", "admin",
+                                "username", username,
                                 "password", "correct-password"
                         ))))
                 .andReturn()

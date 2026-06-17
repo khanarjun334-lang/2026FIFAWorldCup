@@ -96,24 +96,91 @@ class EvidenceControllerTests {
                 .andExpect(jsonPath("$.data.conflict").value(true));
     }
 
+    @Test
+    void listsConflictEvidenceThroughDedicatedEndpoint() throws Exception {
+        String token = loginAndExtractToken();
+        long sourceId = createSource(token);
+        long factId = createFact(token);
+
+        long conflictEvidenceId = createEvidence(
+                token,
+                factId,
+                sourceId,
+                "https://www.fifa.com/disputed-current-club",
+                "Disputed squad update",
+                "The current club claim is disputed by another source.",
+                true,
+                "Disputed FC"
+        );
+        createEvidence(
+                token,
+                factId,
+                sourceId,
+                "https://www.fifa.com/current-club",
+                "Official squad update",
+                "The player is listed with Manchester City.",
+                false,
+                "Manchester City"
+        );
+
+        mockMvc.perform(get("/api/admin/evidences/conflicts")
+                        .header("Authorization", "Bearer " + token)
+                        .param("factId", String.valueOf(factId))
+                        .param("sourceId", String.valueOf(sourceId))
+                        .param("keyword", "disputed")
+                        .param("page", "1")
+                        .param("pageSize", "10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.pageSize").value(10))
+                .andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.list[0].id").value(conflictEvidenceId))
+                .andExpect(jsonPath("$.data.list[0].sourceTitle").value("Disputed squad update"))
+                .andExpect(jsonPath("$.data.list[0].conflict").value(true))
+                .andExpect(jsonPath("$.data.list[0].rawPayload.currentClub").value("Disputed FC"))
+                .andExpect(jsonPath("$.data.list[1]").doesNotExist());
+    }
+
     private long createEvidence(String token, long factId, long sourceId) throws Exception {
+        return createEvidence(
+                token,
+                factId,
+                sourceId,
+                "https://www.fifa.com/current-club",
+                "Official squad update",
+                "The player is listed with Manchester City.",
+                false,
+                "Manchester City"
+        );
+    }
+
+    private long createEvidence(
+            String token,
+            long factId,
+            long sourceId,
+            String url,
+            String sourceTitle,
+            String excerpt,
+            boolean conflict,
+            String currentClub
+    ) throws Exception {
         String body = mockMvc.perform(post("/api/admin/facts/{factId}/evidences", factId)
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
                                 "sourceId", sourceId,
-                                "url", "https://www.fifa.com/current-club",
-                                "sourceTitle", "Official squad update",
-                                "excerpt", "The player is listed with Manchester City.",
+                                "url", url,
+                                "sourceTitle", sourceTitle,
+                                "excerpt", excerpt,
                                 "snapshotUrl", "https://snapshot.example.com/current-club",
                                 "capturedAt", "2026-06-13T04:00:00",
                                 "reliabilityScore", 0.95,
-                                "conflict", false,
-                                "rawPayload", Map.of("currentClub", "Manchester City", "source", "FIFA")
+                                "conflict", conflict,
+                                "rawPayload", Map.of("currentClub", currentClub, "source", "FIFA")
                         ))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.sourceTitle").value("Official squad update"))
-                .andExpect(jsonPath("$.data.conflict").value(false))
+                .andExpect(jsonPath("$.data.sourceTitle").value(sourceTitle))
+                .andExpect(jsonPath("$.data.conflict").value(conflict))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();

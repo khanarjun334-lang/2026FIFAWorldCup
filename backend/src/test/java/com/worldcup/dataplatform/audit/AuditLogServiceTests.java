@@ -54,6 +54,83 @@ class AuditLogServiceTests {
     }
 
     @Test
+    void findsAuditLogById() {
+        AuditLogResponse created = auditLogService.record(new AuditLogRecordCommand(
+                "admin",
+                "competition:update",
+                "competition",
+                "1",
+                "req-2",
+                "trace-2",
+                "127.0.0.1",
+                "JUnit",
+                "{\"name\":\"Old\"}",
+                "{\"name\":\"New\"}",
+                "SUCCESS"
+        ));
+
+        AuditLogResponse found = auditLogService.findById(created.id());
+
+        assertThat(found.id()).isEqualTo(created.id());
+        assertThat(found.actor()).isEqualTo("admin");
+        assertThat(found.action()).isEqualTo("competition:update");
+        assertThat(found.beforeData()).isEqualTo("{\"name\":\"Old\"}");
+        assertThat(found.afterData()).isEqualTo("{\"name\":\"New\"}");
+    }
+
+    @Test
+    void rejectsMissingAuditLogLookup() {
+        assertThatThrownBy(() -> auditLogService.findById(404L))
+                .isInstanceOf(BusinessException.class)
+                .extracting("errorCode")
+                .isEqualTo(ErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void exportsFilteredAuditLogsAsCsv() {
+        auditLogService.record(new AuditLogRecordCommand(
+                "admin",
+                "competition:create",
+                "competition",
+                "1",
+                "req-1",
+                "trace-1",
+                "127.0.0.1",
+                "JUnit",
+                null,
+                "{\"name\":\"World, Cup\"}",
+                "SUCCESS"
+        ));
+        auditLogService.record(new AuditLogRecordCommand(
+                "admin",
+                "source:update",
+                "source",
+                "2",
+                "req-2",
+                "trace-2",
+                "127.0.0.1",
+                "JUnit",
+                null,
+                "{}",
+                "SUCCESS"
+        ));
+
+        String csv = auditLogService.exportCsv(new AuditLogQuery(
+                null,
+                "competition:create",
+                null,
+                null,
+                null,
+                null
+        ));
+
+        assertThat(csv).startsWith("id,actor,action,targetType,targetId,requestId,traceId,ipAddress,userAgent,beforeData,afterData,result,createdAt\n");
+        assertThat(csv).contains("competition:create");
+        assertThat(csv).contains("\"{\"\"name\"\":\"\"World, Cup\"\"}\"");
+        assertThat(csv).doesNotContain("source:update");
+    }
+
+    @Test
     void rejectsRecordWithoutActor() {
         AuditLogRecordCommand command = new AuditLogRecordCommand(
                 " ",

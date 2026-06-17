@@ -15,7 +15,24 @@ public interface FactMapper {
 
     Fact selectById(@Param("id") Long id);
 
+    List<Fact> selectByEntity(
+            @Param("entityType") String entityType,
+            @Param("entityId") String entityId
+    );
+
     long countByQuery(@Param("query") FactQuery query);
+
+    long countEntitiesByType(
+            @Param("entityType") String entityType,
+            @Param("keyword") String keyword
+    );
+
+    List<Fact> selectEntityPage(
+            @Param("entityType") String entityType,
+            @Param("keyword") String keyword,
+            @Param("limit") int limit,
+            @Param("offset") int offset
+    );
 
     List<Fact> selectPage(
             @Param("query") FactQuery query,

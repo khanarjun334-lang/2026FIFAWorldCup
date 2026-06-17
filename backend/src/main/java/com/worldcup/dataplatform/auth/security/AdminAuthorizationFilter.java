@@ -36,6 +36,7 @@ public class AdminAuthorizationFilter extends OncePerRequestFilter {
             new PermissionRule("GET", "/api/admin/dictionaries/**", "dictionary:read"),
 
             new PermissionRule("GET", "/api/admin/audit-logs", "audit:read"),
+            new PermissionRule("GET", "/api/admin/audit-logs/**", "audit:read"),
 
             new PermissionRule("GET", "/api/admin/sources/**", "source:read"),
             new PermissionRule("POST", "/api/admin/sources/**", "source:write"),
@@ -43,6 +44,7 @@ public class AdminAuthorizationFilter extends OncePerRequestFilter {
             new PermissionRule("PATCH", "/api/admin/sources/**", "source:write"),
 
             new PermissionRule("GET", "/api/admin/sync-jobs/**", "sync:read"),
+            new PermissionRule("POST", "/api/admin/sync-jobs/**", "sync:write"),
 
             new PermissionRule("GET", "/api/admin/approvals/**", "approval:read"),
             new PermissionRule("POST", "/api/admin/approvals/**", "approval:write"),
@@ -60,6 +62,12 @@ public class AdminAuthorizationFilter extends OncePerRequestFilter {
             new PermissionRule("GET", "/api/admin/facts/**", "fact:read"),
             new PermissionRule("POST", "/api/admin/facts/**", "fact:write"),
             new PermissionRule("PUT", "/api/admin/facts/**", "fact:write"),
+
+            new PermissionRule("GET", "/api/admin/entities/**", "fact:read"),
+            new PermissionRule("POST", "/api/admin/entities/**", "fact:write"),
+            new PermissionRule("PUT", "/api/admin/entities/**", "fact:write"),
+
+            new PermissionRule("GET", "/api/admin/projection-integrity/**", "fact:read"),
 
             new PermissionRule("GET", "/api/admin/review-tasks/**", "review:read"),
             new PermissionRule("POST", "/api/admin/review-tasks/**", "review:write"),

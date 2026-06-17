@@ -84,6 +84,13 @@
         )
     </insert>
 
+    <select id="selectById" resultMap="AuditLogResultMap">
+        SELECT
+        <include refid="AuditLogColumns"/>
+        FROM audit_logs
+        WHERE id = #{id}
+    </select>
+
     <select id="countByQuery" resultType="long">
         SELECT COUNT(*)
         FROM audit_logs
@@ -97,5 +104,14 @@
         <include refid="QueryWhere"/>
         ORDER BY created_at DESC, id DESC
         LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectForExport" resultMap="AuditLogResultMap">
+        SELECT
+        <include refid="AuditLogColumns"/>
+        FROM audit_logs
+        <include refid="QueryWhere"/>
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
     </select>
 </mapper>

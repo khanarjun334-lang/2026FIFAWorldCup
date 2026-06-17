@@ -43,6 +43,26 @@
         deleted_at
     </sql>
 
+    <sql id="FactColumnsWithAlias">
+        f.id,
+        f.entity_type,
+        f.entity_id,
+        f.fact_key,
+        f.value_type,
+        f.value_json,
+        f.effective_at,
+        f.source_hash,
+        f.version_parent_id,
+        f.confidence,
+        f.review_state,
+        f.publish_state,
+        f.current_version,
+        f.summary,
+        f.created_at,
+        f.updated_at,
+        f.deleted_at
+    </sql>
+
     <sql id="QueryWhere">
         <where>
             deleted_at IS NULL
@@ -70,6 +90,18 @@
                 )
             </if>
         </where>
+    </sql>
+
+    <sql id="AdminEntityKeywordFilter">
+        <if test="keyword != null and keyword != ''">
+            AND (
+                LOWER(entity_id) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                OR LOWER(fact_key) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                OR LOWER(summary) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                OR LOWER(source_hash) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+                OR LOWER(value_json) LIKE CONCAT('%', LOWER(#{keyword}), '%')
+            )
+        </if>
     </sql>
 
     <insert id="insert" parameterType="com.worldcup.dataplatform.fact.model.Fact">
@@ -130,10 +162,51 @@
           AND deleted_at IS NULL
     </select>
 
+    <select id="selectByEntity" resultMap="FactResultMap">
+        SELECT
+        <include refid="FactColumns"/>
+        FROM facts
+        WHERE entity_type = #{entityType}
+          AND entity_id = #{entityId}
+          AND deleted_at IS NULL
+        ORDER BY updated_at DESC, id DESC
+    </select>
+
     <select id="countByQuery" resultType="long">
         SELECT COUNT(*)
         FROM facts
         <include refid="QueryWhere"/>
+    </select>
+
+    <select id="countEntitiesByType" resultType="long">
+        SELECT COUNT(*)
+        FROM (
+            SELECT entity_id
+            FROM facts
+            WHERE deleted_at IS NULL
+              AND entity_type = #{entityType}
+              <include refid="AdminEntityKeywordFilter"/>
+            GROUP BY entity_id
+        ) grouped_entities
+    </select>
+
+    <select id="selectEntityPage" resultMap="FactResultMap">
+        SELECT
+        <include refid="FactColumnsWithAlias"/>
+        FROM facts f
+        INNER JOIN (
+            SELECT entity_id, MAX(updated_at) AS last_updated
+            FROM facts
+            WHERE deleted_at IS NULL
+              AND entity_type = #{entityType}
+              <include refid="AdminEntityKeywordFilter"/>
+            GROUP BY entity_id
+            ORDER BY last_updated DESC, entity_id ASC
+            LIMIT #{limit} OFFSET #{offset}
+        ) entity_page ON f.entity_id = entity_page.entity_id
+        WHERE f.deleted_at IS NULL
+          AND f.entity_type = #{entityType}
+        ORDER BY entity_page.last_updated DESC, f.entity_id ASC, f.updated_at DESC, f.id DESC
     </select>
 
     <select id="selectPage" resultMap="FactResultMap">

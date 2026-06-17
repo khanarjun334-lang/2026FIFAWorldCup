@@ -1,6 +1,7 @@
 package com.worldcup.dataplatform.publicapi;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +19,7 @@ import com.worldcup.dataplatform.publication.dto.PublicationMutationContext;
 import com.worldcup.dataplatform.publication.dto.PublicationPublishRequest;
 import com.worldcup.dataplatform.publication.service.PublicationService;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,6 +63,28 @@ class PublicPlayerControllerTests {
         publishFact("100", "current_club", Map.of("value", "Inter Miami"), "PUB-PLAYER-CLUB-001");
         publishFact("100", "market_value", Map.of("amount", 45000000, "currency", "EUR"), "PUB-PLAYER-MV-001");
         publishFact("100", "injury_status", Map.of("value", "HEALTHY"), "PUB-PLAYER-INJURY-001");
+        publishFact("100", "profile", Map.of(
+                "avatarUrl", "https://cdn.example.test/messi.png",
+                "birthDate", "1987-06-24",
+                "heightCm", 170,
+                "preferredFoot", "LEFT",
+                "jerseyNumber", 10
+        ), "PUB-PLAYER-PROFILE-001");
+        publishFact("100", "role_tags", Map.of(
+                "tags", List.of("Captain", "Penalty taker")
+        ), "PUB-PLAYER-ROLES-001");
+        publishFact("100", "capability_metrics", Map.of(
+                "metrics", List.of(
+                        Map.of("code", "creativity", "label", "Creativity", "value", 96, "unit", "score")
+                )
+        ), "PUB-PLAYER-METRICS-001");
+        publishFact("100", "evidence_summary", Map.of(
+                "totalCount", 6,
+                "coveredCategories", List.of("identity", "career", "attributes"),
+                "conflictCount", 1,
+                "averageReliability", "0.92",
+                "latestCapturedAt", "2026-06-16T08:00:00"
+        ), "PUB-PLAYER-EVIDENCE-001");
 
         mockMvc.perform(get("/api/public/players/{playerId}", 100))
                 .andExpect(status().isOk())
@@ -72,7 +96,44 @@ class PublicPlayerControllerTests {
                 .andExpect(jsonPath("$.data.marketValue").value(45000000))
                 .andExpect(jsonPath("$.data.marketValueCurrency").value("EUR"))
                 .andExpect(jsonPath("$.data.injuryStatus").value("HEALTHY"))
+                .andExpect(jsonPath("$.data.profile.empty").value(false))
+                .andExpect(jsonPath("$.data.profile.avatarUrl").value("https://cdn.example.test/messi.png"))
+                .andExpect(jsonPath("$.data.profile.birthDate").value("1987-06-24"))
+                .andExpect(jsonPath("$.data.profile.heightCm").value(170))
+                .andExpect(jsonPath("$.data.profile.preferredFoot").value("LEFT"))
+                .andExpect(jsonPath("$.data.profile.jerseyNumber").value(10))
+                .andExpect(jsonPath("$.data.roleTags[0]").value("Captain"))
+                .andExpect(jsonPath("$.data.roleTags[1]").value("Penalty taker"))
+                .andExpect(jsonPath("$.data.capabilityMetrics[0].code").value("creativity"))
+                .andExpect(jsonPath("$.data.capabilityMetrics[0].label").value("Creativity"))
+                .andExpect(jsonPath("$.data.capabilityMetrics[0].value").value(96))
+                .andExpect(jsonPath("$.data.capabilityMetrics[0].unit").value("score"))
+                .andExpect(jsonPath("$.data.evidenceSummary.empty").value(false))
+                .andExpect(jsonPath("$.data.evidenceSummary.totalCount").value(6))
+                .andExpect(jsonPath("$.data.evidenceSummary.coveredCategories[0]").value("identity"))
+                .andExpect(jsonPath("$.data.evidenceSummary.coveredCategories[1]").value("career"))
+                .andExpect(jsonPath("$.data.evidenceSummary.coveredCategories[2]").value("attributes"))
+                .andExpect(jsonPath("$.data.evidenceSummary.conflictCount").value(1))
+                .andExpect(jsonPath("$.data.evidenceSummary.averageReliability").value(0.92))
+                .andExpect(jsonPath("$.data.evidenceSummary.latestCapturedAt").value("2026-06-16T08:00:00"))
                 .andExpect(jsonPath("$.data.sourceFactId").doesNotExist());
+    }
+
+    @Test
+    void publicPlayerDetailReturnsStructuredEmptyStateWhenProfileOrEvidenceIsMissing() throws Exception {
+        publishFact("101", "name", Map.of("value", "No Evidence Player"), "PUB-PLAYER-NAME-002");
+
+        mockMvc.perform(get("/api/public/players/{playerId}", 101))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.profile.empty").value(true))
+                .andExpect(jsonPath("$.data.roleTags").isEmpty())
+                .andExpect(jsonPath("$.data.capabilityMetrics").isEmpty())
+                .andExpect(jsonPath("$.data.evidenceSummary.empty").value(true))
+                .andExpect(jsonPath("$.data.evidenceSummary.totalCount").value(0))
+                .andExpect(jsonPath("$.data.evidenceSummary.coveredCategories").isEmpty())
+                .andExpect(jsonPath("$.data.evidenceSummary.conflictCount").value(0))
+                .andExpect(jsonPath("$.data.evidenceSummary.averageReliability").value(nullValue()))
+                .andExpect(jsonPath("$.data.evidenceSummary.latestCapturedAt").value(nullValue()));
     }
 
     @Test

@@ -21,6 +21,7 @@ import com.worldcup.dataplatform.publication.dto.PublicationMutationContext;
 import com.worldcup.dataplatform.publication.dto.PublicationPublishRequest;
 import com.worldcup.dataplatform.publication.service.PublicationService;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -72,6 +73,73 @@ class PublicPlayerServiceTests {
         assertThat(player.marketValue()).isEqualByComparingTo(new BigDecimal("45000000"));
         assertThat(player.marketValueCurrency()).isEqualTo("EUR");
         assertThat(player.injuryStatus()).isEqualTo("HEALTHY");
+    }
+
+    @Test
+    void findsPlayerProfileMetricsAndEvidenceSummaryFromCurrentPublishedFacts() {
+        publishFact("100", "name", Map.of("value", "Lionel Messi"), "PUB-PLAYER-NAME-001");
+        publishFact("100", "profile", Map.of(
+                "avatarUrl", "https://cdn.example.test/messi.png",
+                "birthDate", "1987-06-24",
+                "heightCm", 170,
+                "preferredFoot", "LEFT",
+                "jerseyNumber", 10
+        ), "PUB-PLAYER-PROFILE-001");
+        publishFact("100", "role_tags", Map.of(
+                "tags", List.of("Captain", "Penalty taker", "Creator")
+        ), "PUB-PLAYER-ROLES-001");
+        publishFact("100", "capability_metrics", Map.of(
+                "metrics", List.of(
+                        Map.of("code", "creativity", "label", "Creativity", "value", 96, "unit", "score"),
+                        Map.of("code", "pressing", "label", "Pressing", "value", 72, "unit", "score")
+                )
+        ), "PUB-PLAYER-METRICS-001");
+        publishFact("100", "evidence_summary", Map.of(
+                "totalCount", 6,
+                "coveredCategories", List.of("identity", "career", "attributes"),
+                "conflictCount", 1,
+                "averageReliability", "0.92",
+                "latestCapturedAt", "2026-06-16T08:00:00"
+        ), "PUB-PLAYER-EVIDENCE-001");
+
+        PublicPlayerResponse player = publicPlayerService.findById(100L);
+
+        assertThat(player.profile().empty()).isFalse();
+        assertThat(player.profile().avatarUrl()).isEqualTo("https://cdn.example.test/messi.png");
+        assertThat(player.profile().birthDate()).isEqualTo("1987-06-24");
+        assertThat(player.profile().heightCm()).isEqualTo(170);
+        assertThat(player.profile().preferredFoot()).isEqualTo("LEFT");
+        assertThat(player.profile().jerseyNumber()).isEqualTo(10);
+        assertThat(player.roleTags()).containsExactly("Captain", "Penalty taker", "Creator");
+        assertThat(player.capabilityMetrics()).hasSize(2);
+        assertThat(player.capabilityMetrics().getFirst().code()).isEqualTo("creativity");
+        assertThat(player.capabilityMetrics().getFirst().label()).isEqualTo("Creativity");
+        assertThat(player.capabilityMetrics().getFirst().value()).isEqualByComparingTo(new BigDecimal("96"));
+        assertThat(player.capabilityMetrics().getFirst().unit()).isEqualTo("score");
+        assertThat(player.evidenceSummary().empty()).isFalse();
+        assertThat(player.evidenceSummary().totalCount()).isEqualTo(6);
+        assertThat(player.evidenceSummary().coveredCategories())
+                .containsExactly("identity", "career", "attributes");
+        assertThat(player.evidenceSummary().conflictCount()).isEqualTo(1);
+        assertThat(player.evidenceSummary().averageReliability()).isEqualByComparingTo(new BigDecimal("0.92"));
+        assertThat(player.evidenceSummary().latestCapturedAt()).isEqualTo("2026-06-16T08:00:00");
+    }
+
+    @Test
+    void missingOptionalPlayerProfileAndEvidenceSummaryReturnExplicitEmptyStates() {
+        publishFact("101", "name", Map.of("value", "No Evidence Player"), "PUB-PLAYER-NAME-002");
+
+        PublicPlayerResponse player = publicPlayerService.findById(101L);
+
+        assertThat(player.profile().empty()).isTrue();
+        assertThat(player.roleTags()).isEmpty();
+        assertThat(player.capabilityMetrics()).isEmpty();
+        assertThat(player.evidenceSummary().empty()).isTrue();
+        assertThat(player.evidenceSummary().totalCount()).isZero();
+        assertThat(player.evidenceSummary().coveredCategories()).isEmpty();
+        assertThat(player.evidenceSummary().conflictCount()).isZero();
+        assertThat(player.evidenceSummary().averageReliability()).isNull();
+        assertThat(player.evidenceSummary().latestCapturedAt()).isNull();
     }
 
     @Test

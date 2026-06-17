@@ -51,6 +51,24 @@ public class EvidenceController {
         )));
     }
 
+    @GetMapping("/api/admin/evidences/conflicts")
+    public ApiResponse<PageResult<EvidenceResponse>> findConflictEvidences(
+            @RequestParam(required = false) Long factId,
+            @RequestParam(required = false) Long sourceId,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "20") Integer pageSize
+    ) {
+        return ApiResponse.ok(evidenceService.findPage(new EvidenceQuery(
+                factId,
+                sourceId,
+                true,
+                keyword,
+                page,
+                pageSize
+        )));
+    }
+
     @GetMapping("/api/admin/evidences/{evidenceId}")
     public ApiResponse<EvidenceResponse> findEvidence(@PathVariable Long evidenceId) {
         return ApiResponse.ok(evidenceService.findById(evidenceId));

@@ -2,6 +2,8 @@ package com.worldcup.dataplatform.audit;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -90,6 +92,39 @@ class AuditLogControllerTests {
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.list[0].actor").value("admin"))
                 .andExpect(jsonPath("$.data.list[0].action").value("auth:login"));
+    }
+
+    @Test
+    void auditLogDetailReturnsFullRecord() throws Exception {
+        String token = loginAndExtractToken();
+
+        mockMvc.perform(get("/api/admin/audit-logs/{auditLogId}", 401L)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.id").value(401L))
+                .andExpect(jsonPath("$.data.actor").value("admin"))
+                .andExpect(jsonPath("$.data.action").value("auth:login"))
+                .andExpect(jsonPath("$.data.requestId").value("req-1"))
+                .andExpect(jsonPath("$.data.traceId").value("trace-1"))
+                .andExpect(jsonPath("$.data.afterData").value("{}"));
+    }
+
+    @Test
+    void auditLogExportReturnsCsvForCurrentFilters() throws Exception {
+        String token = loginAndExtractToken();
+
+        mockMvc.perform(get("/api/admin/audit-logs/export")
+                        .header("Authorization", "Bearer " + token)
+                        .param("actor", "admin")
+                        .param("action", "auth:login"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"audit-logs.csv\""))
+                .andExpect(content().contentTypeCompatibleWith("text/csv"))
+                .andExpect(content().string(org.hamcrest.Matchers.startsWith(
+                        "id,actor,action,targetType,targetId,requestId,traceId,ipAddress,userAgent,beforeData,afterData,result,createdAt\n"
+                )))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("401,admin,auth:login,admin_user,100,req-1,trace-1,127.0.0.1,JUnit,,{},SUCCESS,")));
     }
 
     private String loginAndExtractToken() throws Exception {
