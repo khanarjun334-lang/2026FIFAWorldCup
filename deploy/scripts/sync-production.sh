@@ -22,6 +22,22 @@ require_env() {
   fi
 }
 
+retry() {
+  local attempts="$1"
+  shift
+  local n=1
+  while true; do
+    if "$@"; then
+      return 0
+    fi
+    if (( n >= attempts )); then
+      return 1
+    fi
+    sleep $(( n * 5 ))
+    n=$(( n + 1 ))
+  done
+}
+
 require_env "GITHUB_REPOSITORY_OWNER"
 require_env "GITHUB_REPOSITORY_NAME"
 require_env "GITHUB_TOKEN"
@@ -32,7 +48,7 @@ GITHUB_API_URL="${GITHUB_API_URL:-https://api.github.com}"
 repo_owner_lc="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
 
 production_sha="$(
-  curl -fsSL \
+  curl --retry 3 --retry-all-errors --retry-delay 3 -fsSL \
     -H "Authorization: Bearer ${GITHUB_TOKEN}" \
     -H "Accept: application/vnd.github+json" \
     -H "X-GitHub-Api-Version: 2022-11-28" \
@@ -54,9 +70,9 @@ backend_image="ghcr.io/${repo_owner_lc}/fifaworldcup-backend:${production_sha}"
 frontend_image="ghcr.io/${repo_owner_lc}/fifaworldcup-frontend:${production_sha}"
 release_id="sha-$(printf '%s' "$production_sha" | cut -c1-12)"
 
-printf '%s' "$GHCR_TOKEN" | docker login "${GHCR_REGISTRY:-ghcr.io}" -u "$GHCR_USERNAME" --password-stdin
-docker manifest inspect "$backend_image" >/dev/null
-docker manifest inspect "$frontend_image" >/dev/null
+printf '%s' "$GHCR_TOKEN" | retry 3 docker login "${GHCR_REGISTRY:-ghcr.io}" -u "$GHCR_USERNAME" --password-stdin
+retry 3 docker manifest inspect "$backend_image" >/dev/null
+retry 3 docker manifest inspect "$frontend_image" >/dev/null
 
 "$DEPLOY_SCRIPT" "$backend_image" "$frontend_image" "$release_id"
 
