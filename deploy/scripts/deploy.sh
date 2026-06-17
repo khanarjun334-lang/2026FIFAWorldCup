@@ -21,6 +21,22 @@ if [[ ! -f "$COMPOSE_FILE" || ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
+retry() {
+  local attempts="$1"
+  shift
+  local n=1
+  while true; do
+    if "$@"; then
+      return 0
+    fi
+    if (( n >= attempts )); then
+      return 1
+    fi
+    sleep $(( n * 5 ))
+    n=$(( n + 1 ))
+  done
+}
+
 update_env_key() {
   local key="$1"
   local value="$2"
@@ -48,14 +64,15 @@ source "$ENV_FILE"
 set +a
 
 if [[ -n "${GHCR_USERNAME:-}" && -n "${GHCR_TOKEN:-}" ]]; then
-  printf '%s' "$GHCR_TOKEN" | docker login "${GHCR_REGISTRY:-ghcr.io}" -u "$GHCR_USERNAME" --password-stdin
+  printf '%s' "$GHCR_TOKEN" | retry 3 docker login "${GHCR_REGISTRY:-ghcr.io}" -u "$GHCR_USERNAME" --password-stdin
 fi
 
 if [[ -x "$BACKUP_SCRIPT" ]]; then
   "$BACKUP_SCRIPT"
 fi
 
-docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull
+retry 3 docker pull "$BACKEND_IMAGE_ARG"
+retry 3 docker pull "$FRONTEND_IMAGE_ARG"
 docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
 
 if [[ -x "$HEALTHCHECK_SCRIPT" ]]; then
