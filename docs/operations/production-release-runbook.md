@@ -122,7 +122,7 @@ Each run:
    - `ghcr.io/jinq60/fifaworldcup-backend:<sha>`
    - `ghcr.io/jinq60/fifaworldcup-frontend:<sha>`
 5. performs a MySQL backup when MySQL already exists
-6. runs `docker compose pull`
+6. pulls the backend and frontend images directly with retry
 7. runs `docker compose up -d --remove-orphans`
 8. verifies `http://127.0.0.1/` and `http://127.0.0.1/api/health`
 9. writes the deployed SHA back into `RELEASE_COMMIT_SHA`
