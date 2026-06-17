@@ -287,4 +287,5 @@ INSERT INTO permissions (id, permission_code, permission_name, resource_type, ac
 (22, 'user:read', 'Read admin users', 'user', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (23, 'role:read', 'Read roles', 'role', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 (24, 'permission:read', 'Read permissions', 'permission', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-(25, 'dictionary:read', 'Read admin dictionaries', 'dictionary', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+(25, 'dictionary:read', 'Read admin dictionaries', 'dictionary', 'read', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+(26, 'user:write', 'Write admin users', 'user', 'write', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);

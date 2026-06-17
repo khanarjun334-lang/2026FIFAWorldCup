@@ -53,6 +53,63 @@
         ORDER BY id ASC
     </select>
 
+    <insert id="insert" parameterType="com.worldcup.dataplatform.auth.model.AdminUser">
+        INSERT INTO admin_users (
+            id,
+            username,
+            display_name,
+            password_hash,
+            enabled,
+            last_login_at,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{id},
+            #{username},
+            #{displayName},
+            #{passwordHash},
+            #{enabled},
+            #{lastLoginAt},
+            #{createdAt},
+            #{updatedAt}
+        )
+    </insert>
+
+    <update id="updateEnabled">
+        UPDATE admin_users
+        SET enabled = #{enabled},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteRolesByUserId">
+        DELETE FROM admin_user_roles
+        WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insertUserRole">
+        INSERT INTO admin_user_roles (
+            id,
+            user_id,
+            role_id,
+            created_at
+        ) VALUES (
+            #{id},
+            #{userId},
+            #{roleId},
+            #{createdAt}
+        )
+    </insert>
+
+    <select id="countEnabledUsersByRoleCode" resultType="long">
+        SELECT COUNT(DISTINCT u.id)
+        FROM admin_users u
+        JOIN admin_user_roles ur ON ur.user_id = u.id
+        JOIN roles r ON r.id = ur.role_id
+        WHERE u.enabled = TRUE
+          AND r.role_code = #{roleCode}
+    </select>
+
     <update id="disableByUsername">
         UPDATE admin_users
         SET enabled = FALSE,

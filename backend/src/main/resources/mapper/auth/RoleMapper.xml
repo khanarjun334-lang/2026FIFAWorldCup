@@ -12,6 +12,17 @@
         <result property="updatedAt" column="updated_at"/>
     </resultMap>
 
+    <select id="selectById" resultMap="RoleResultMap">
+        SELECT id,
+               role_code,
+               role_name,
+               description,
+               created_at,
+               updated_at
+        FROM roles
+        WHERE id = #{id}
+    </select>
+
     <select id="selectByUserId" resultMap="RoleResultMap">
         SELECT r.id,
                r.role_code,

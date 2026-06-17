@@ -28,12 +28,18 @@ public class AdminAuthorizationFilter extends OncePerRequestFilter {
     private final List<PermissionRule> permissionRules = List.of(
             new PermissionRule("GET", "/api/admin/auth/me", null),
             new PermissionRule("POST", "/api/admin/auth/logout", null),
+            new PermissionRule("GET", "/api/admin/dashboard", null),
+            new PermissionRule("GET", "/api/admin/data-operations/overview", null),
 
             new PermissionRule("GET", "/api/admin/users", "user:read"),
+            new PermissionRule("POST", "/api/admin/users", "user:write"),
+            new PermissionRule("PATCH", "/api/admin/users/**", "user:write"),
+            new PermissionRule("PUT", "/api/admin/users/**", "user:write"),
             new PermissionRule("GET", "/api/admin/roles", "role:read"),
             new PermissionRule("GET", "/api/admin/permissions", "permission:read"),
             new PermissionRule("GET", "/api/admin/dictionaries", "dictionary:read"),
             new PermissionRule("GET", "/api/admin/dictionaries/**", "dictionary:read"),
+            new PermissionRule("GET", "/api/admin/settings/overview", "dictionary:read"),
 
             new PermissionRule("GET", "/api/admin/audit-logs", "audit:read"),
             new PermissionRule("GET", "/api/admin/audit-logs/**", "audit:read"),
