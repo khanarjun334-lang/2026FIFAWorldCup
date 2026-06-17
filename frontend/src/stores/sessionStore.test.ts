@@ -42,4 +42,15 @@ describe('session store', () => {
     expect(useSessionStore.getState().user).toBeNull();
     expect(useSessionStore.getState().isAuthenticated()).toBe(false);
   });
+
+  it('persists login session so admin refresh keeps authentication', () => {
+    useSessionStore.getState().setSession({
+      accessToken: 'token-1',
+      tokenType: 'Bearer',
+      expiresAt: '2026-06-15T12:00:00',
+      user
+    });
+
+    expect(localStorage.getItem('world-cup-admin-session')).toContain('token-1');
+  });
 });

@@ -5,10 +5,12 @@ import { InlineStat } from '../../components/public/InlineStat';
 import { TeamMark } from '../../components/public/TeamMark';
 import { SectionTitle } from '../../components/shared/SectionTitle';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { featuredMatches, starPlayers, topTeams } from '../../data/platformContent';
 import { PublicLayout } from '../../layouts/PublicLayout';
+import { mockPublicHomeSnapshot } from '../../mocks/platformMockData';
 
 export function HomePage() {
+  const heroMetricIcons = [Database, ShieldCheck, BarChart3];
+
   return (
     <PublicLayout mainClassName="public-home-main">
       <div
@@ -20,10 +22,19 @@ export function HomePage() {
           <div className="hero-copy">
             <p className="eyebrow">The most trusted football intelligence platform</p>
             <h1>World Cup 2026 Data Center</h1>
+            <div className="mock-source-row">
+              <StatusBadge tone="info">{mockPublicHomeSnapshot.sourceLabel}</StatusBadge>
+              <span>{mockPublicHomeSnapshot.freshness}</span>
+            </div>
             <div className="hero-stats-strip">
-              <InlineStat icon={Database} value="24,832" label="Data points / match" />
-              <InlineStat icon={ShieldCheck} value="100%" label="Verified sources" />
-              <InlineStat icon={BarChart3} value="186" label="Teams analyzed" />
+              {mockPublicHomeSnapshot.heroMetrics.map((metric, index) => (
+                <InlineStat
+                  icon={heroMetricIcons[index] ?? Database}
+                  key={metric.label}
+                  label={metric.label}
+                  value={metric.value}
+                />
+              ))}
             </div>
             <div className="hero-actions">
               <Link className="button button-primary hero-cta" to="/competitions/1">Explore tournament</Link>
@@ -47,16 +58,17 @@ export function HomePage() {
         <article className="glass-panel featured-matches">
           <SectionTitle title="Featured Matches" action="View all matches" />
           <div className="featured-match-grid">
-            {featuredMatches.map(([home, away, time, venue, group]) => (
-              <Link className="featured-match-card" to="/matches/1000" key={`${home}-${away}`}>
-                <TeamMark name={home} />
+            {mockPublicHomeSnapshot.featuredMatches.map((match) => (
+              <Link className="featured-match-card" to={`/matches/${match.id}`} key={match.id}>
+                <TeamMark name={match.home} />
                 <div>
-                  <small>{group} - Matchday 2</small>
-                  <strong>{time}</strong>
-                  <span>{venue}</span>
-                  <StatusBadge tone="warning">Upcoming</StatusBadge>
+                  <small>{match.group}</small>
+                  <span className="match-title">{match.label}</span>
+                  <strong>{match.time}</strong>
+                  <span>{match.venue}</span>
+                  <StatusBadge tone={match.tone}>{match.status}</StatusBadge>
                 </div>
-                <TeamMark name={away} />
+                <TeamMark name={match.away} />
               </Link>
             ))}
           </div>
@@ -74,12 +86,12 @@ export function HomePage() {
         <article className="glass-panel top-teams-panel">
           <SectionTitle title="Top Teams" action="View all teams" actionTo="/teams/10" />
           <div className="team-rank-strip">
-            {topTeams.map((team, index) => (
-              <div className="team-rank" key={team}>
-                <TeamMark name={team} />
+            {mockPublicHomeSnapshot.topTeams.map((team, index) => (
+              <div className="team-rank" key={team.name}>
+                <TeamMark name={team.name} />
                 <b>{index + 1}</b>
-                <span>{team}</span>
-                <small>{1842 - index * 29}</small>
+                <span>{team.name}</span>
+                <small>{team.points}</small>
               </div>
             ))}
           </div>
@@ -88,25 +100,25 @@ export function HomePage() {
         <article className="glass-panel star-players-panel">
           <SectionTitle title="Star Players" action="View all players" actionTo="/players/100" />
           <div className="player-card-grid">
-            {starPlayers.map(([name, role, rating, form], index) => (
-              <Link className="star-player-card" to="/players/100" key={name}>
+            {mockPublicHomeSnapshot.starPlayers.map((player, index) => (
+              <Link className="star-player-card" to="/players/100" key={player.name}>
                 <div className={`player-portrait player-portrait-${index}`} />
-                <strong>{name}</strong>
-                <span>{role}</span>
-                <b>{rating}</b>
-                <small>Form {form}</small>
+                <strong>{player.name}</strong>
+                <span>{player.role}</span>
+                <b>{player.rating}</b>
+                <small>Form {player.form}</small>
               </Link>
             ))}
           </div>
         </article>
 
         <article className="glass-panel insights-panel">
-          <SectionTitle title="Tournament Insights" action="View insights" actionTo="/players/100" />
-          {['Power Rankings Update', 'Injury Report - Key Players', 'Tactical Trends to Watch'].map((item, index) => (
-            <div className="insight-row" key={item}>
+          <SectionTitle title="Tournament Insights" action="View insights" actionTo="/insights/bench-impact" />
+          {mockPublicHomeSnapshot.insights.map((item, index) => (
+            <div className="insight-row" key={item.label}>
               <Activity size={16} aria-hidden="true" />
-              <span>{item}</span>
-              <StatusBadge tone={index === 0 ? 'warning' : 'success'}>{index === 0 ? 'Trending' : 'Analysis'}</StatusBadge>
+              <span>{item.label}</span>
+              <StatusBadge tone={item.tone}>{index === 0 ? 'Trending' : 'Analysis'}</StatusBadge>
             </div>
           ))}
         </article>

@@ -1,41 +1,84 @@
 import { AlertTriangle } from 'lucide-react';
+import { type StatusTone } from '../../data/platformContent';
 import { SectionTitle } from '../shared/SectionTitle';
 import { StatusBadge } from '../ui/StatusBadge';
 
-export function IngestionHealthCard() {
+type IngestionHealthData = {
+  avgLatency: string;
+  label: string;
+  sla: string;
+  successRate: string;
+  totalEvents: string;
+};
+
+type ConflictAlertData = {
+  item: string;
+  status: string;
+  tone: StatusTone;
+};
+
+type TopSourceData = {
+  facts: string;
+  name: string;
+  trust: string;
+};
+
+const defaultIngestionHealth: IngestionHealthData = {
+  avgLatency: '148ms',
+  label: 'Success Rate',
+  sla: 'Freshness SLA 97%',
+  successRate: '98.7%',
+  totalEvents: '13,011'
+};
+
+const defaultConflictAlerts: ConflictAlertData[] = [
+  { item: 'Player market value mismatch', status: 'High', tone: 'danger' },
+  { item: 'Match event timestamp conflict', status: 'Medium', tone: 'warning' },
+  { item: 'Team lineup player mismatch', status: 'Medium', tone: 'warning' }
+];
+
+const defaultTopSources: TopSourceData[] = [
+  { facts: '5,842', name: 'FIFA Official', trust: '99.2%' },
+  { facts: '4,921', name: 'Transfermarkt', trust: '98.0%' },
+  { facts: '4,000', name: 'ESPN', trust: '96.8%' },
+  { facts: '3,079', name: 'Sports Daily', trust: '95.6%' }
+];
+
+export function IngestionHealthCard({ data = defaultIngestionHealth }: { data?: IngestionHealthData }) {
   return (
     <article className="admin-side-card">
       <SectionTitle title="Ingestion Health" action="View details" actionTo="/admin/ingestion/tasks" />
-      <div className="admin-ring">98.7%<small>Success Rate</small></div>
-      <p>Total events <strong>13,011</strong> Avg. latency <strong>148ms</strong></p>
+      <div className="admin-ring">{data.successRate}<small>{data.label}</small></div>
+      <p>Total events <strong>{data.totalEvents}</strong> Avg. latency <strong>{data.avgLatency}</strong></p>
+      <p className="admin-side-kicker">{data.sla}</p>
     </article>
   );
 }
 
-export function ConflictAlertsCard() {
+export function ConflictAlertsCard({ alerts = defaultConflictAlerts }: { alerts?: ConflictAlertData[] }) {
   return (
     <article className="admin-side-card">
       <SectionTitle title="Conflict Alerts" action="View all" actionTo="/admin/conflicts" />
-      {['Player market value mismatch', 'Match event timestamp conflict', 'Team lineup player mismatch'].map((item, index) => (
-        <div className="admin-alert-row" key={item}>
+      {alerts.map((alert) => (
+        <div className="admin-alert-row" key={alert.item}>
           <AlertTriangle size={16} aria-hidden="true" />
-          <span>{item}</span>
-          <StatusBadge tone={index === 0 ? 'danger' : 'warning'}>{index === 0 ? 'High' : 'Medium'}</StatusBadge>
+          <span>{alert.item}</span>
+          <StatusBadge tone={alert.tone}>{alert.status}</StatusBadge>
         </div>
       ))}
     </article>
   );
 }
 
-export function TopSourcesCard() {
+export function TopSourcesCard({ sources = defaultTopSources }: { sources?: TopSourceData[] }) {
   return (
     <article className="admin-side-card">
       <SectionTitle title="Top Sources" action="View all" actionTo="/admin/sources" />
-      {['FIFA Official', 'Transfermarkt', 'ESPN', 'Sports Daily'].map((source, index) => (
-        <div className="source-row" key={source}>
-          <span>{source}</span>
-          <b>{5842 - index * 921}</b>
-          <small>{(99.2 - index * 1.2).toFixed(1)}%</small>
+      {sources.map((source) => (
+        <div className="source-row" key={source.name}>
+          <span>{source.name}</span>
+          <b>{source.facts}</b>
+          <small>{source.trust}</small>
         </div>
       ))}
     </article>

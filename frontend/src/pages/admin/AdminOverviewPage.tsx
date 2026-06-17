@@ -5,10 +5,14 @@ import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
 import { MetricCard } from '../../components/ui/MetricCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
-import { adminPageConfigs } from '../../data/platformContent';
 import { AdminLayout } from '../../layouts/AdminLayout';
+import { mockAdminDashboardSnapshot } from '../../mocks/platformMockData';
+
+const dashboardMetricIcons = [Database, ShieldCheck, AlertTriangle, FileSearch, CloudUpload];
 
 export function AdminOverviewPage() {
+  const dashboard = mockAdminDashboardSnapshot;
+
   return (
     <AdminLayout>
       <section className="admin-page-header admin-command-header">
@@ -17,14 +21,24 @@ export function AdminOverviewPage() {
           <h1>Operations Command Center</h1>
           <p>Monitor data quality, review pressure, publication readiness, and source health.</p>
         </div>
-        <Button icon={ListChecks}>Open review queue</Button>
+        <div className="action-strip">
+          <StatusBadge tone="info">{dashboard.sourceLabel}</StatusBadge>
+          <StatusBadge tone="warning">API integration pending</StatusBadge>
+          <span className="mock-refresh-chip">{dashboard.updatedAt}</span>
+          <Button icon={ListChecks}>Open review queue</Button>
+        </div>
       </section>
       <section className="admin-metric-grid admin-metric-strip">
-        <MetricCard label="Facts Processed" value="486,214" trend="+18.2% vs last 7 days" icon={Database} tone="info" />
-        <MetricCard label="Verified Facts" value="98.6%" trend="+2.1pp vs last 7 days" icon={ShieldCheck} tone="success" />
-        <MetricCard label="Conflicts Detected" value="237" trend="+12.7% vs last 7 days" icon={AlertTriangle} tone="warning" />
-        <MetricCard label="Pending Review" value="24" trend="+8 vs last 7 days" icon={FileSearch} tone="danger" />
-        <MetricCard label="Published Today" value="1,562" trend="+24.5% vs yesterday" icon={CloudUpload} tone="info" />
+        {dashboard.metrics.map((metric, index) => (
+          <MetricCard
+            key={metric.label}
+            icon={dashboardMetricIcons[index] ?? Database}
+            label={metric.label}
+            tone={metric.tone}
+            trend={metric.trend}
+            value={metric.value}
+          />
+        ))}
       </section>
       <section className="admin-dashboard-grid">
         <article className="admin-table-shell ops-review-preview">
@@ -33,7 +47,7 @@ export function AdminOverviewPage() {
             <Link className="button button-secondary" to="/admin/reviews">View all</Link>
           </div>
           <DataTable
-            rows={adminPageConfigs.reviews.rows.slice(0, 5)}
+            rows={dashboard.reviewRows}
             columns={[
               { key: 'item', header: 'Fact Summary' },
               { key: 'owner', header: 'Assignee' },
@@ -42,9 +56,9 @@ export function AdminOverviewPage() {
           />
         </article>
         <article className="ops-side-stack">
-          <IngestionHealthCard />
-          <ConflictAlertsCard />
-          <TopSourcesCard />
+          <IngestionHealthCard data={dashboard.ingestionHealth} />
+          <ConflictAlertsCard alerts={dashboard.conflictAlerts} />
+          <TopSourcesCard sources={dashboard.topSources} />
         </article>
       </section>
     </AdminLayout>

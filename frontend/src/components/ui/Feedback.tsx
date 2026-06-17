@@ -1,7 +1,15 @@
 import { type ReactNode } from 'react';
 import { AlertTriangle, FileSearch, Loader2 } from 'lucide-react';
 
-export function EmptyState({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
+export function EmptyState({
+  action,
+  description,
+  title
+}: {
+  action?: ReactNode;
+  description: string;
+  title: string;
+}) {
   return (
     <div className="empty-state">
       <FileSearch size={28} aria-hidden="true" />
@@ -11,12 +19,15 @@ export function EmptyState({ title, description, action }: { title: string; desc
     </div>
   );
 }
+
 export function ErrorState({
+  action,
   code,
   description,
   title,
   traceId
 }: {
+  action?: ReactNode;
   code?: string;
   description: string;
   title: string;
@@ -27,7 +38,8 @@ export function ErrorState({
       <AlertTriangle size={28} aria-hidden="true" />
       <h3>{title}</h3>
       <p>{description}</p>
-      {(code || traceId) && <small>{[code, traceId].filter(Boolean).join(' · ')}</small>}
+      {(code || traceId) && <small>{[code, traceId].filter(Boolean).join(' | ')}</small>}
+      {action}
     </div>
   );
 }

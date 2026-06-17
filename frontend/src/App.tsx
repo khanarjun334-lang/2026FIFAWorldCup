@@ -25,6 +25,8 @@ export function App() {
       <Route path="/players/:playerId" element={<PublicDataPage config={publicPages.player} />} />
       <Route path="/matches" element={<PublicDataPage config={publicPages.matches} />} />
       <Route path="/matches/:matchId" element={<PublicDataPage config={publicPages.matchDetail} />} />
+      <Route path="/compare" element={<PublicDataPage config={publicPages.comparison} />} />
+      <Route path="/insights/bench-impact" element={<PublicDataPage config={publicPages.benchImpact} />} />
 
       <Route path="/admin/login" element={<AdminLoginPage />} />
       <Route path="/admin" element={<RequireAdmin><AdminOverviewPage /></RequireAdmin>} />
@@ -43,6 +45,8 @@ export function App() {
       <Route path="/admin/sources" element={<ProtectedAdminPage config={adminPageConfigs.sources} />} />
       <Route path="/admin/rules" element={<ProtectedAdminPage config={adminPageConfigs.rules} />} />
       <Route path="/admin/publication" element={<ProtectedAdminPage config={adminPageConfigs.publication} />} />
+      <Route path="/admin/monitoring" element={<ProtectedAdminPage config={adminPageConfigs.monitoring} />} />
+      <Route path="/admin/workflows" element={<ProtectedAdminPage config={adminPageConfigs.workflows} />} />
       <Route path="/admin/audit" element={<ProtectedAdminPage config={adminPageConfigs.audit} />} />
       <Route path="/admin/users" element={<ProtectedAdminPage config={adminPageConfigs.users} />} />
       <Route path="/admin/settings" element={<ProtectedAdminPage config={adminPageConfigs.settings} />} />

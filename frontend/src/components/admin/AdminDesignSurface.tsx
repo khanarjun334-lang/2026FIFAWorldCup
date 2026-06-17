@@ -144,6 +144,22 @@ const adminSurfaceBlueprints: Record<string, AdminSurfaceBlueprint> = {
       { title: 'Rollback plan', items: ['Previous snapshot', 'Diff summary', 'Audit reason'] }
     ]
   },
+  'Monitoring & Reports': {
+    testId: 'admin-monitoring-reports-surface',
+    icon: Radar,
+    sections: [
+      { title: 'Service health', items: ['Public API 99.9%', 'Ingestion p95 148ms', 'Review SLA 92%', 'Queue depth 3'] },
+      { title: 'Report exports', items: ['Daily data quality PDF', 'Source freshness CSV', 'Publication audit bundle'] }
+    ]
+  },
+  'Workflow Automation': {
+    testId: 'admin-workflow-automation-surface',
+    icon: GitBranch,
+    sections: [
+      { title: 'Workflow canvas', items: ['Trigger', 'Condition', 'Reviewer assignment', 'Publish gate'] },
+      { title: 'Automation runs', items: ['Conflict routed', 'Fixture report drafted', 'Adapter retry completed'] }
+    ]
+  },
   'Audit Log': {
     testId: 'admin-audit-log-surface',
     icon: FileClock,

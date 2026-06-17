@@ -1,6 +1,7 @@
-import { Bell, Bookmark, ChevronDown, Search, Trophy } from 'lucide-react';
+import { Bell, Bookmark, ChevronDown, Trophy } from 'lucide-react';
 import { type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { PublicSearchBox } from '../components/public/PublicSearchBox';
 import { publicRoutes } from '../data/platformContent';
 
 export function PublicLayout({
@@ -25,10 +26,7 @@ export function PublicLayout({
           ))}
         </nav>
         <div className="public-topbar-actions">
-          <div className="public-search" aria-label="Search placeholder">
-            <Search size={16} aria-hidden="true" />
-            <span>Search players, teams, matches...</span>
-          </div>
+          <PublicSearchBox />
           <Bell size={20} aria-hidden="true" />
           <Bookmark size={20} aria-hidden="true" />
           <div className="public-user-chip">

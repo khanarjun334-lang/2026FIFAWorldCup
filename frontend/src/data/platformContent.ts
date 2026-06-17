@@ -20,7 +20,7 @@ import {
 
 export type MetricTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
-export type PublicVisualKind = 'competition' | 'team' | 'player' | 'schedule' | 'match';
+export type PublicVisualKind = 'competition' | 'team' | 'player' | 'schedule' | 'match' | 'comparison' | 'bench';
 
 export type RouteItem = {
   end?: boolean;
@@ -79,7 +79,9 @@ export const publicRoutes: RouteItem[] = [
   { path: '/competitions/1', label: 'Competition', icon: Trophy },
   { path: '/teams/10', label: 'Teams', icon: Users },
   { path: '/players/100', label: 'Players', icon: Medal },
-  { path: '/matches', label: 'Matches', icon: CalendarDays }
+  { path: '/matches', label: 'Matches', icon: CalendarDays },
+  { path: '/compare', label: 'Compare', icon: Layers },
+  { path: '/insights/bench-impact', label: 'Insights', icon: Activity }
 ];
 
 export const adminRoutes: RouteItem[] = [
@@ -93,6 +95,8 @@ export const adminRoutes: RouteItem[] = [
   { path: '/admin/sources', label: 'Sources', icon: Globe2 },
   { path: '/admin/rules', label: 'Rules', icon: ListChecks },
   { path: '/admin/publication', label: 'Publication', icon: Send },
+  { path: '/admin/monitoring', label: 'Monitoring', icon: Activity },
+  { path: '/admin/workflows', label: 'Workflows', icon: ListChecks },
   { path: '/admin/audit', label: 'Audit', icon: Activity },
   { path: '/admin/users', label: 'Users', icon: Users },
   { path: '/admin/settings', label: 'Settings', icon: Settings }
@@ -177,6 +181,38 @@ export const publicPages: Record<string, PublicPageConfig> = {
       { title: 'Lineups', body: 'Home and away formations with starters, substitutes, captains, and unavailable players.', meta: '2 formations' },
       { title: 'Events', body: 'Timeline for goals, cards, substitutions, VAR checks, and source review status.', meta: 'minute rail' },
       { title: 'Stats', body: 'Possession, shots, expected goals, passes, fouls, and set-piece summary.', meta: '12 metrics' }
+    ]
+  },
+  comparison: {
+    title: 'Team Comparison',
+    eyebrow: 'Head-to-head intelligence',
+    summary: 'Side-by-side team comparison for identity, tactical matchup, squad depth, recent form, and performance deltas.',
+    visual: 'comparison',
+    metrics: [
+      { label: 'Teams compared', value: '2', trend: 'query driven', tone: 'info' },
+      { label: 'Signals', value: '18', trend: 'profile + match data', tone: 'success' },
+      { label: 'Confidence', value: '91%', trend: 'verified inputs', tone: 'success' }
+    ],
+    modules: [
+      { title: 'Team identity', body: 'Compare team badges, group context, ranking, staff, formation, and publication confidence.', meta: 'profile' },
+      { title: 'Position matchup', body: 'Position-by-position PK blocks for attack, midfield, defense, goalkeeper, and bench depth.', meta: '11 roles' },
+      { title: 'Performance delta', body: 'Difference bars for form, expected goals, pressing intensity, set pieces, and discipline.', meta: '18 signals' }
+    ]
+  },
+  benchImpact: {
+    title: 'Bench Impact',
+    eyebrow: 'Substitution intelligence',
+    summary: 'Bench contribution dashboard for substitute influence, timing windows, scenario planning, and tactical impact.',
+    visual: 'bench',
+    metrics: [
+      { label: 'Bench goals', value: '17', trend: '+6 tournament avg', tone: 'success' },
+      { label: 'Impact window', value: '61-75', trend: 'peak minutes', tone: 'info' },
+      { label: 'Risk alerts', value: '4', trend: 'fatigue watch', tone: 'warning' }
+    ],
+    modules: [
+      { title: 'Impact leaderboard', body: 'Rank substitutes by goals, assists, expected threat, defensive actions, and momentum swing.', meta: 'top 12' },
+      { title: 'Substitution windows', body: 'Minute-band analysis showing when bench changes produce the highest verified impact.', meta: '5 windows' },
+      { title: 'Scenario simulator', body: 'Static scenario shell for tactical substitutions before live lineup and event APIs are connected.', meta: '3 scenarios' }
     ]
   }
 };
@@ -274,6 +310,16 @@ export const adminPageConfigs: Record<string, AdminPageConfig> = {
     ['Squad profile refresh', 'Review team', 'Blocked', 'danger'],
     ['Evidence citation patch', 'Ops lead', 'Draft', 'warning']
   ], 'Publish gate'),
+  monitoring: createAdminConfig('Monitoring & Reports', 'Platform monitoring', 'Operational monitoring for ingestion services, API readiness, reporting exports, and alert ownership.', 'Export report', 'Monitoring checks', [
+    ['Public API health check', 'Platform', 'Healthy', 'success'],
+    ['Ingestion latency report', 'Ops lead', 'Watch', 'warning'],
+    ['Evidence export package', 'Publisher', 'Ready', 'success']
+  ], 'Report package'),
+  workflows: createAdminConfig('Workflow Automation', 'Automation control', 'Automation canvas for review routing, publish gates, ingestion retries, notifications, and run history.', 'Create workflow', 'Automation rules', [
+    ['High severity conflict route', 'Quality owner', 'Enabled', 'success'],
+    ['Nightly fixture report', 'Scheduler', 'Draft', 'warning'],
+    ['Failed adapter retry', 'Platform', 'Enabled', 'success']
+  ], 'Workflow detail'),
   audit: createAdminConfig('Audit Log', 'Audit trail', 'Immutable activity stream for login, data edits, reviews, publications, and permission changes.', 'Export audit', 'Audit events', [
     ['Review approved', 'Admin User', 'Recorded', 'success'],
     ['Publication rollback opened', 'Publisher', 'Open', 'warning'],
@@ -316,7 +362,7 @@ function createAdminConfig(
     detailTitle,
     detailItems: [
       'Typed API integration pending',
-      'Filters and pagination controls reserved',
+      'Filters, sorting, pagination, and batch selection use shared table controls',
       'Empty, loading, and error states reuse shared UI components'
     ],
     metrics: [

@@ -2,18 +2,28 @@ import { MapPin, Trophy } from 'lucide-react';
 import { type PublicVisualKind } from '../../data/platformContent';
 import { StatusBadge } from '../ui/StatusBadge';
 import { MatchCard } from './MatchCard';
+import { TeamMark } from './TeamMark';
 
 export function PublicVisualPanel({ kind }: { kind: PublicVisualKind }) {
   if (kind === 'competition') {
+    const stages = [
+      ['Group Stage', '48 Teams'],
+      ['Round of 32', '32 Teams'],
+      ['Round of 16', '16 Teams'],
+      ['Quarter-finals', '8 Teams'],
+      ['Semi-finals', '4 Teams'],
+      ['Final', '1 Champion']
+    ] as const;
+
     return (
       <section className="public-visual-panel tournament-stage-panel" aria-label="Competition board preview">
         <h2>Tournament Stages</h2>
         <div className="stage-rail">
-          {['Group Stage', 'Round of 32', 'Round of 16', 'Quarter-finals', 'Semi-finals', 'Final'].map((stage, index) => (
+          {stages.map(([stage, count], index) => (
             <div className={index === 0 || index === 5 ? 'stage-node active' : 'stage-node'} key={stage}>
               <Trophy size={18} aria-hidden="true" />
               <strong>{stage}</strong>
-              <span>{index === 0 ? '48 Teams' : index === 5 ? '1 Champion' : `${32 / Math.max(index, 1)} Teams`}</span>
+              <span>{count}</span>
             </div>
           ))}
         </div>
@@ -79,6 +89,80 @@ export function PublicVisualPanel({ kind }: { kind: PublicVisualKind }) {
         <div className="match-card-list">
           <MatchCard home="Canada" away="Mexico" time="20:00" status="Published" />
           <MatchCard home="USA" away="Germany" time="22:30" status="Preview" />
+        </div>
+      </section>
+    );
+  }
+
+  if (kind === 'comparison') {
+    return (
+      <section className="public-visual-panel comparison-preview-panel" aria-label="Team comparison preview">
+        <div className="comparison-hero-row">
+          <article>
+            <TeamMark name="ARG" />
+            <div>
+              <span>Argentina</span>
+              <strong>92</strong>
+            </div>
+          </article>
+          <b>VS</b>
+          <article>
+            <TeamMark name="FRA" />
+            <div>
+              <span>France</span>
+              <strong>91</strong>
+            </div>
+          </article>
+        </div>
+        <div className="comparison-signal-grid">
+          {[
+            ['Attack', 94, 91],
+            ['Midfield', 89, 87],
+            ['Defense', 84, 86],
+            ['Bench depth', 78, 83]
+          ].map(([label, home, away]) => (
+            <div className="comparison-signal-row" key={label}>
+              <strong>{home}</strong>
+              <span>{label}</span>
+              <strong>{away}</strong>
+            </div>
+          ))}
+        </div>
+        <StatusBadge tone="success">91% verified comparison</StatusBadge>
+      </section>
+    );
+  }
+
+  if (kind === 'bench') {
+    return (
+      <section className="public-visual-panel bench-preview-panel" aria-label="Bench impact preview">
+        <h2>Bench Impact</h2>
+        <div className="bench-impact-chart">
+          {[
+            ['60-65', 42],
+            ['66-70', 72],
+            ['71-75', 88],
+            ['76-80', 61],
+            ['81-90', 54]
+          ].map(([window, value]) => (
+            <span key={window}>
+              <i style={{ height: `${value}%` }} />
+              <b>{window}</b>
+            </span>
+          ))}
+        </div>
+        <div className="bench-impact-list">
+          {[
+            ['L. Martinez', '+1.8 xT', 'Goal threat'],
+            ['O. Giroud', '+1.4 xT', 'Aerial edge'],
+            ['G. Reyna', '+1.1 xT', 'Chance creation']
+          ].map(([name, score, role]) => (
+            <article key={name}>
+              <TeamMark name={name.slice(0, 3)} />
+              <span>{name}<small>{role}</small></span>
+              <strong>{score}</strong>
+            </article>
+          ))}
         </div>
       </section>
     );

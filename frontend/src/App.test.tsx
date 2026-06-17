@@ -61,6 +61,20 @@ const publicPages = [
     modules: ['Lineups', 'Events', 'Stats'],
     testId: 'match-detail-surface',
     designSections: ['Match scoreboard', 'Evidence ledger']
+  },
+  {
+    path: '/compare?teamA=10&teamB=11',
+    heading: 'Team Comparison',
+    modules: ['Team identity', 'Position matchup', 'Performance delta'],
+    testId: 'team-comparison-surface',
+    designSections: ['Comparison matrix', 'Position PK']
+  },
+  {
+    path: '/insights/bench-impact',
+    heading: 'Bench Impact',
+    modules: ['Impact leaderboard', 'Substitution windows', 'Scenario simulator'],
+    testId: 'bench-impact-surface',
+    designSections: ['Bench influence chart', 'Substitution scenarios']
   }
 ];
 
@@ -82,7 +96,31 @@ const adminPages = [
   { path: '/admin/publication', heading: 'Publication Management', surface: 'admin-publication-management-surface', sections: ['Publication candidates', 'Rollback plan'] },
   { path: '/admin/audit', heading: 'Audit Log', surface: 'admin-audit-log-surface', sections: ['Audit filters', 'Field diff'] },
   { path: '/admin/users', heading: 'Users & Permissions', surface: 'admin-users-permissions-surface', sections: ['Role matrix', 'MFA status'] },
-  { path: '/admin/settings', heading: 'System Settings', surface: 'admin-system-settings-surface', sections: ['Feature flags', 'Danger zone'] }
+  { path: '/admin/settings', heading: 'System Settings', surface: 'admin-system-settings-surface', sections: ['Feature flags', 'Danger zone'] },
+  { path: '/admin/monitoring', heading: 'Monitoring & Reports', surface: 'admin-monitoring-reports-surface', sections: ['Service health', 'Report exports'] },
+  { path: '/admin/workflows', heading: 'Workflow Automation', surface: 'admin-workflow-automation-surface', sections: ['Workflow canvas', 'Automation runs'] }
+];
+
+const adminExperiencePages = [
+  { path: '/admin/data-operations', markers: ['Pipeline command board', 'Retry recommendation'] },
+  { path: '/admin/ingestion/tasks', markers: ['Task scheduler board', 'Dead letter watch'] },
+  { path: '/admin/ingestion/runs/1', markers: ['Live log console', 'WARN schema drift'] },
+  { path: '/admin/reviews/1', markers: ['Fact evidence decision', 'Approve with audit note'] },
+  { path: '/admin/conflicts', markers: ['Source arbitration board', 'Recommended canonical value'] },
+  { path: '/admin/entities', markers: ['Entity relationship graph', 'Merge candidate queue'] },
+  { path: '/admin/competitions/1', markers: ['Tournament structure editor', 'Host venue allocation'] },
+  { path: '/admin/teams/10', markers: ['Formation canvas', 'Bench & evidence drawer'] },
+  { path: '/admin/players/100', markers: ['Attribute sliders', 'Poster crop preview'] },
+  { path: '/admin/matches/1000', markers: ['Event timeline builder', 'Lineup validation'] },
+  { path: '/admin/evidence', markers: ['Evidence browser', 'Structured extraction preview'] },
+  { path: '/admin/sources', markers: ['Source reliability matrix', 'Adapter coverage grid'] },
+  { path: '/admin/rules', markers: ['Rule condition builder', 'Impact simulation'] },
+  { path: '/admin/publication', markers: ['Release candidate board', 'Rollback rehearsal'] },
+  { path: '/admin/audit', markers: ['Audit diff inspector', 'Trace chain'] },
+  { path: '/admin/users', markers: ['Permission matrix', 'MFA enforcement'] },
+  { path: '/admin/settings', markers: ['Environment controls', 'Danger confirmation zone'] },
+  { path: '/admin/monitoring', markers: ['SLA trend wall', 'Report export center'] },
+  { path: '/admin/workflows', markers: ['Workflow node canvas', 'Test run panel'] }
 ];
 
 describe('App routing and layouts', () => {
@@ -92,7 +130,7 @@ describe('App routing and layouts', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the public home page with v1.0 navigation only', () => {
+  it('renders the public home page with all design navigation entries', () => {
     renderAt('/');
 
     const header = screen.getByRole('banner', { name: 'World Cup 2026 public navigation' });
@@ -102,8 +140,8 @@ describe('App routing and layouts', () => {
     expect(within(header).getByRole('link', { name: 'Teams' })).toHaveAttribute('href', '/teams/10');
     expect(within(header).getByRole('link', { name: 'Players' })).toHaveAttribute('href', '/players/100');
     expect(within(header).getByRole('link', { name: 'Matches' })).toHaveAttribute('href', '/matches');
-    expect(screen.queryByRole('link', { name: /Compare/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Substitution Impact/i })).not.toBeInTheDocument();
+    expect(within(header).getByRole('link', { name: 'Compare' })).toHaveAttribute('href', '/compare');
+    expect(within(header).getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights/bench-impact');
   });
 
   it('renders the public home page with design concept sections', () => {
@@ -116,6 +154,47 @@ describe('App routing and layouts', () => {
     expect(screen.getByRole('heading', { name: 'Top Teams' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Star Players' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Data Integrity' })).toBeInTheDocument();
+  });
+
+  it('hydrates the public home page from the local mock API snapshot', () => {
+    renderAt('/');
+
+    expect(screen.getByText('Mock API Snapshot')).toBeInTheDocument();
+    expect(screen.getByText('Canada vs Mexico')).toBeInTheDocument();
+    expect(screen.getAllByText('MetLife Stadium').length).toBeGreaterThan(0);
+    expect(screen.getByText('Data freshness 42s')).toBeInTheDocument();
+  });
+
+  it('hydrates public detail routes from mock API responses while backend integration is pending', async () => {
+    renderAt('/teams/10');
+
+    expect(await screen.findByText('Mock API response')).toBeInTheDocument();
+    expect(screen.getByText('Argentina')).toBeInTheDocument();
+    expect(screen.getByText('Formation 4-3-3')).toBeInTheDocument();
+    expect(screen.getByText('11 starters')).toBeInTheDocument();
+  });
+
+  it('hydrates competition and player public routes from mock API payloads', async () => {
+    const competitionRender = renderAt('/competitions/1');
+
+    expect(await screen.findByText('Mock competition API')).toBeInTheDocument();
+    expect(screen.getByText('48 qualified teams')).toBeInTheDocument();
+    expect(screen.getByText('16 host cities')).toBeInTheDocument();
+    competitionRender.unmount();
+
+    renderAt('/players/100');
+
+    expect(await screen.findByText('Mock player API')).toBeInTheDocument();
+    expect(screen.getByText('Lionel Messi')).toBeInTheDocument();
+    expect(screen.getByText('Evidence score 94%')).toBeInTheDocument();
+  });
+
+  it('renders planned insight pages with mock analytical API payloads', async () => {
+    renderAt('/compare?teamA=10&teamB=11');
+
+    expect(await screen.findByText('Mock comparison API')).toBeInTheDocument();
+    expect(screen.getByText('Argentina +3.7')).toBeInTheDocument();
+    expect(screen.getByText('France bench edge after 70m')).toBeInTheDocument();
   });
 
   it.each(publicPages)('renders $heading with its planned static modules', ({ path, heading, modules }) => {
@@ -145,6 +224,13 @@ describe('App routing and layouts', () => {
     expect(messages).not.toContain('Encountered two children with the same key');
   });
 
+  it('renders competition stage counts without fractional team values', () => {
+    renderAt('/competitions/1');
+
+    expect(screen.queryByText('10.666666666666666 Teams')).not.toBeInTheDocument();
+    expect(screen.getByText('8 Teams')).toBeInTheDocument();
+  });
+
   it('renders admin pages inside the admin workspace shell for authenticated users', () => {
     useSessionStore.getState().setSession(adminSession);
     renderAt('/admin/reviews');
@@ -152,6 +238,80 @@ describe('App routing and layouts', () => {
     expect(screen.getByRole('complementary', { name: 'Admin navigation' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Review Queue' })).toBeInTheDocument();
     expect(screen.getByText('Table-first workflow with filters, batch actions, and a detail panel reserved for API data.')).toBeInTheDocument();
+  });
+
+  it('hydrates admin workflow pages from local mock admin API records', async () => {
+    useSessionStore.getState().setSession(adminSession);
+    renderAt('/admin/data-operations');
+
+    expect(await screen.findByText('Mock API response')).toBeInTheDocument();
+    expect(screen.getByText('Source adapter sync backlog')).toBeInTheDocument();
+    expect(screen.getByText('Updated 42 sec ago')).toBeInTheDocument();
+  });
+
+  it('hydrates the admin command center from a mock dashboard API snapshot', () => {
+    useSessionStore.getState().setSession(adminSession);
+    renderAt('/admin');
+
+    expect(screen.getByText('Mock dashboard API')).toBeInTheDocument();
+    expect(screen.getAllByText('Projection integrity drift').length).toBeGreaterThan(0);
+    expect(screen.getByText('Freshness SLA 97%')).toBeInTheDocument();
+    expect(screen.getByText('Updated 42 sec ago')).toBeInTheDocument();
+  });
+
+  it('hydrates the review queue workbench from mock review API records', () => {
+    useSessionStore.getState().setSession(adminSession);
+    renderAt('/admin/reviews');
+
+    expect(screen.getByText('Mock review API')).toBeInTheDocument();
+    expect(screen.getAllByText('Evidence diff requires second source').length).toBeGreaterThan(0);
+    expect(screen.getByText('Reviewer confidence 91%')).toBeInTheDocument();
+    expect(screen.getByText('Updated 42 sec ago')).toBeInTheDocument();
+  });
+
+  it('hydrates evidence, source, and rule admin pages from page-specific mock records', () => {
+    useSessionStore.getState().setSession(adminSession);
+    const evidenceRender = renderAt('/admin/evidence');
+
+    expect(screen.getByText('Official lineup PDF requires citation')).toBeInTheDocument();
+    expect(screen.getByText('Updated 42 sec ago')).toBeInTheDocument();
+    evidenceRender.unmount();
+
+    const sourcesRender = renderAt('/admin/sources');
+    expect(screen.getByText('FIFA official feed freshness audit')).toBeInTheDocument();
+    sourcesRender.unmount();
+
+    renderAt('/admin/rules');
+    expect(screen.getByText('Auto-approve threshold calibration')).toBeInTheDocument();
+  });
+
+  it('filters admin workflow rows from URL search params and can reset filters', async () => {
+    const user = userEvent.setup();
+    useSessionStore.getState().setSession(adminSession);
+    renderAt('/admin/publication?status=blocked');
+
+    expect(screen.getByText('Status: blocked')).toBeInTheDocument();
+    expect(screen.getByText('Squad profile refresh')).toBeInTheDocument();
+    expect(screen.queryByText('Daily fixture update')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Reset filters' }));
+
+    expect(screen.queryByText('Status: blocked')).not.toBeInTheDocument();
+    expect(screen.getByText('Daily fixture update')).toBeInTheDocument();
+  });
+
+  it('shows public page loading, empty, and error states for API-backed routes', () => {
+    const loadingRender = renderAt('/teams/10?state=loading');
+
+    expect(screen.getByRole('status', { name: 'Loading public page data' })).toBeInTheDocument();
+    loadingRender.unmount();
+
+    const emptyRender = renderAt('/teams/10?state=empty');
+    expect(screen.getByRole('heading', { name: 'No published data yet' })).toBeInTheDocument();
+    emptyRender.unmount();
+
+    renderAt('/teams/10?state=error');
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load public data');
   });
 
   it('renders admin review queue with design concept workbench sections', () => {
@@ -185,26 +345,36 @@ describe('App routing and layouts', () => {
     }
   });
 
-  it('keeps v1.1 admin routes out of the current navigation', () => {
+  it.each(adminExperiencePages)('renders a dedicated admin UI experience for $path', ({ path, markers }) => {
+    useSessionStore.getState().setSession(adminSession);
+    renderAt(path);
+
+    expect(screen.getByTestId('admin-page-experience')).toBeInTheDocument();
+    for (const marker of markers) {
+      expect(screen.getAllByText(marker).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('exposes all UI design admin routes in navigation', () => {
     useSessionStore.getState().setSession(adminSession);
     renderAt('/admin');
 
     const nav = screen.getByRole('navigation', { name: 'Admin sections' });
-    expect(within(nav).queryByRole('link', { name: /Monitoring/i })).not.toBeInTheDocument();
-    expect(within(nav).queryByRole('link', { name: /Workflows/i })).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: /Monitoring/i })).toHaveAttribute('href', '/admin/monitoring');
+    expect(within(nav).getByRole('link', { name: /Workflows/i })).toHaveAttribute('href', '/admin/workflows');
   });
 
-  it('redirects unauthenticated admin users to login', () => {
+  it('renders admin workflow pages without authentication while UI preview mode is active', () => {
     renderAt('/admin/reviews');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Admin Login' })).toBeInTheDocument();
-    expect(screen.getByText('Sign in to continue to the operations workspace.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Review Queue' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: 'Admin Login' })).not.toBeInTheDocument();
   });
 
-  it('protects the admin root route', () => {
+  it('renders the admin root without authentication while UI preview mode is active', () => {
     renderAt('/admin');
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Admin Login' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Operations Command Center' })).toBeInTheDocument();
   });
 
   it('logs in and opens the admin workspace', async () => {

@@ -1,9 +1,12 @@
 import { AlertTriangle, CheckCircle2, ChevronDown, Filter, ShieldCheck, XCircle } from 'lucide-react';
 import { type AdminPageConfig } from '../../data/platformContent';
+import { getMockReviewQueueSnapshot } from '../../mocks/platformMockData';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
 
 export function ReviewQueueWorkbench({ config }: { config: AdminPageConfig }) {
+  const reviewSnapshot = getMockReviewQueueSnapshot(config);
+
   return (
     <>
       <section className="review-queue-header">
@@ -13,7 +16,11 @@ export function ReviewQueueWorkbench({ config }: { config: AdminPageConfig }) {
           <p>{config.description}</p>
           <p>Table-first workflow with filters, batch actions, and a detail panel reserved for API data.</p>
         </div>
-        <StatusBadge tone="warning">API integration pending</StatusBadge>
+        <div className="action-strip">
+          <StatusBadge tone="info">{reviewSnapshot.sourceLabel}</StatusBadge>
+          <StatusBadge tone="warning">API integration pending</StatusBadge>
+          <span className="mock-refresh-chip">{reviewSnapshot.updatedAt}</span>
+        </div>
       </section>
       <section className="review-workbench" data-testid="admin-review-queue-surface">
         <div className="review-list-pane">
@@ -39,7 +46,7 @@ export function ReviewQueueWorkbench({ config }: { config: AdminPageConfig }) {
               <span>Assignee</span>
               <span>Age</span>
             </div>
-            {config.rows.map((row, index) => (
+            {reviewSnapshot.rows.map((row, index) => (
               <div className={index === 0 ? 'review-row selected' : 'review-row'} key={row.id}>
                 <span><i className={`dot dot-${row.tone}`} />{row.item}<small>From EUR160.0M to EUR180.0M</small></span>
                 <span>{index % 2 === 0 ? 'Player' : 'Team'}<small>{index % 2 === 0 ? 'Market Value' : 'Squad'}</small></span>
@@ -54,26 +61,33 @@ export function ReviewQueueWorkbench({ config }: { config: AdminPageConfig }) {
         </div>
         <aside className="review-detail-panel">
           <button className="panel-close" type="button" aria-label="Close detail"><XCircle size={18} aria-hidden="true" /></button>
-          <h2>Kylian Mbappe market value updated to EUR180.0M</h2>
+          <h2>{reviewSnapshot.detailTitle}</h2>
+          <p className="reviewer-confidence">{reviewSnapshot.confidenceLabel}</p>
           <div className="detail-meta-grid">
-            <span><b>Entity</b>Kylian Mbappe</span>
-            <span><b>Fact Type</b>Market Value</span>
-            <span><b>Observed On</b>May 18, 2026</span>
+            {reviewSnapshot.detailMeta.map((meta) => (
+              <span key={meta.label}><b>{meta.label}</b>{meta.value}</span>
+            ))}
           </div>
           <section className="evidence-summary-card">
             <h3>Evidence Summary</h3>
             <div className="confidence-ring">92%<small>Very High</small></div>
             <ul>
-              <li><ShieldCheck size={16} aria-hidden="true" /> Transfermarkt <b>98/100</b></li>
-              <li><ShieldCheck size={16} aria-hidden="true" /> FIFA Official <b>96/100</b></li>
-              <li><AlertTriangle size={16} aria-hidden="true" /> L'Equipe <b>74/100</b></li>
+              {reviewSnapshot.evidenceItems.map((evidence) => {
+                const Icon = evidence.tone === 'warning' || evidence.tone === 'danger' ? AlertTriangle : ShieldCheck;
+                return (
+                  <li key={evidence.source}>
+                    <Icon size={16} aria-hidden="true" /> {evidence.source} <b>{evidence.score}</b>
+                  </li>
+                );
+              })}
             </ul>
           </section>
           <section className="conflict-check-card">
             <h3>Conflict Check</h3>
             <div className="conflict-columns">
-              <span className="supporting">Supporting <b>94/100</b></span>
-              <span className="contradicting">Contradicting <b>35/100</b></span>
+              {reviewSnapshot.conflictItems.map((item) => (
+                <span className={item.status} key={item.label}>{item.label} <b>{item.value}</b></span>
+              ))}
             </div>
             <p>Different values reported: EUR180.0M vs EUR160.0M.</p>
           </section>
